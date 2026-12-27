@@ -11,7 +11,7 @@
     {
       "binding": "DB",
       "database_name": "isp-movie-website-db",
-      "database_id": "REPLACE_WITH_D1_DATABASE_ID"
+      "database_id": "827f1e99-3bd4-4613-9bc5-24d603ff1c2b"
     }
   ]
 }
