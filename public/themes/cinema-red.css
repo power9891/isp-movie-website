@@ -1,0 +1,1 @@
+:root{--theme-accent:#f01835;--theme-panel:#15161d}body[data-active-theme=cinema-red]{--accent:var(--theme-accent)}
