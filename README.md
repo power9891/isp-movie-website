@@ -23,7 +23,7 @@ Do not apply `migrations/0002_catalog_auto_import.sql` manually if using the Wra
 ## Source scanning requirements and limits
 - The scanner currently supports ordinary HTTP/HTTPS HTML directory listings with links to folders and video files.
 - It does not yet parse JavaScript-only file managers, proprietary APIs, FTP/SFTP, authenticated indexes, or undocumented endpoints.
-- MovieHaat and ISP source records are seeded by migration 0002. The scanner checks only `moviehaat.net` / `www.moviehaat.net` and RFC1918 private IPv4 source addresses. Source links are restricted to the configured source origin and directory path.
+- MovieHaat main site, its published `/Upload/` directory endpoint, and the ISP source are seeded by migration 0002. The scanner checks only `moviehaat.net`, `www.moviehaat.net`, `cdn2.moviehaat.net:8080` and RFC1918 private IPv4 source addresses. Source links are restricted to the configured source origin and directory path.
 - A public Cloudflare Worker may not be able to route to private ISP addresses such as `172.16.50.14`. If the connection test fails, the ISP must provide an approved reachable API or network integration path. Do not interpret a failed scan as an empty catalogue.
 - Hourly Cron is configured. Scans only run for enabled sources and record errors if a source cannot be reached.
 - Imported records contain filenames, inferred title/year/category, and direct file URLs. Posters, full metadata and YouTube trailer discovery are not yet automatically enriched.
