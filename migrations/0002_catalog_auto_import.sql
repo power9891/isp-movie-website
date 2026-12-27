@@ -44,4 +44,5 @@ CREATE INDEX IF NOT EXISTS idx_source_scan_runs_source ON source_scan_runs(sourc
 INSERT OR IGNORE INTO server_sources(id,label,base_url,enabled,source_type,scan_enabled)
 VALUES
  ('moviehaat','MovieHaat','https://moviehaat.net/',1,'html_index',1),
- ('isp-lan','ISP Movie Server','http://172.16.50.14/',1,'html_index',1);
+ ('isp-lan','ISP Movie Server','http://172.16.50.14/',1,'html_index',1),
+ ('moviehaat-upload','MovieHaat Upload Directory','http://cdn2.moviehaat.net:8080/Upload/',1,'html_index',1);
