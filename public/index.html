@@ -1,1 +1,58 @@
-<!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#10131d"><title>CINESTRX</title><link rel="stylesheet" href="/style.css"></head><body><header class="topbar"><a class="brand" href="/"><span id="siteName">CINESTRX</span></a><nav><a id="homeLink" href="/">Home</a><a id="liveTv" href="http://172.19.17.28" target="_blank" rel="noopener">Live TV</a></nav></header><main><section class="hero"><p class="eyebrow">YOUR ISP ENTERTAINMENT PORTAL</p><h1 id="heroTitle">Movies, all in one place.</h1><p id="heroText">Browse the movie catalogue available through your ISP network.</p><input id="search" type="search" placeholder="মুভির নাম লিখে খুঁজুন..." aria-label="Search movies"></section><section class="section-head"><h2>Movies</h2><span id="count">লোড হচ্ছে…</span></section><section id="movies" class="movie-grid"><p class="muted">মুভি তালিকা লোড হচ্ছে…</p></section><p id="notice" class="notice"></p></main><footer id="footerText">CINESTRX</footer><script src="/app.js?v=cinestrx-20261228"></script></body></html>
+<!doctype html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#090a0f">
+  <meta name="description" content="CINESTRX — your ISP entertainment portal. Browse movies available through your ISP network.">
+  <title>CINESTRX</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css?v=cinestrx-redesign-1">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="CINESTRX home">
+      <span class="brand-mark" aria-hidden="true"><span></span></span>
+      <span id="siteName">CINESTRX</span>
+    </a>
+    <nav aria-label="Main navigation">
+      <a class="nav-link active" id="homeLink" href="/">Home</a>
+      <a class="nav-link live-link" id="liveTv" href="http://172.19.17.28" target="_blank" rel="noopener"><span class="live-dot"></span> Live TV</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-content">
+        <p class="eyebrow"><span class="eyebrow-line"></span> YOUR ISP ENTERTAINMENT PORTAL</p>
+        <h1 id="heroTitle">Your next <span>favorite</span> movie starts here.</h1>
+        <p class="hero-copy" id="heroText">Browse the movie collection available through your ISP network.</p>
+        <label class="search-box">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m16 16 4 4"></path></svg>
+          <input id="search" type="search" placeholder="মুভির নাম লিখে খুঁজুন..." aria-label="Search movies">
+          <span class="search-hint">SEARCH</span>
+        </label>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="art-glow"></div><div class="art-ring ring-one"></div><div class="art-ring ring-two"></div>
+        <div class="art-play"><span></span></div>
+        <span class="art-word">CINE<span>STRX</span></span>
+      </div>
+    </section>
+
+    <section class="catalogue">
+      <div class="section-head">
+        <div><p class="section-kicker">EXPLORE COLLECTION</p><h2>Movies <span>for you</span></h2></div>
+        <span class="movie-count" id="count">লোড হচ্ছে…</span>
+      </div>
+      <section id="movies" class="movie-grid" aria-live="polite"><p class="muted">মুভি তালিকা লোড হচ্ছে…</p></section>
+      <p id="notice" class="notice"></p>
+    </section>
+  </main>
+
+  <footer><span class="footer-brand">CINESTRX</span><span id="footerText">Your ISP Entertainment Portal</span></footer>
+  <script src="/app.js?v=cinestrx-redesign-1"></script>
+</body>
+</html>
