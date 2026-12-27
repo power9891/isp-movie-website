@@ -1,44 +1,18 @@
-
-function json(data, status = 200) {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
-  });
-}
-
-export default {
-  async fetch(request, env) {
-    const url = new URL(request.url);
-    if (url.pathname.startsWith("/api/")) {
-      if (request.method === "OPTIONS") {
-        return new Response(null, { headers: {
-          "access-control-allow-origin": "*",
-          "access-control-allow-methods": "GET, OPTIONS",
-          "access-control-allow-headers": "content-type"
-        }});
-      }
-
-      if (url.pathname === "/api/health") {
-        return json({ ok: true, app: "ISP Movie Website", stage: "starter" });
-      }
-
-      if (url.pathname === "/api/movies" && request.method === "GET") {
-        const { results } = await env.DB.prepare(
-          "SELECT id, title, release_year, category, poster_url, description, play_url, download_url FROM movies ORDER BY title LIMIT 200"
-        ).all();
-        return json({ movies: results });
-      }
-
-      if (url.pathname === "/api/settings/live-tv" && request.method === "GET") {
-        const row = await env.DB.prepare(
-          "SELECT value FROM site_settings WHERE key = 'live_tv_url'"
-        ).first();
-        return json({ url: row?.value || "http://172.19.17.28" });
-      }
-
-      return json({ error: "Not found" }, 404);
-    }
-
-    return env.ASSETS.fetch(request);
-  }
-};
+const DEFAULTS={site_name:"ISP Movie Zone",logo_url:"",theme:"dark",accent_color:"#ff6a3d",background_color:"#10131d",hero_title:"Movies, all in one place.",hero_text:"Browse the movie catalogue available through your ISP network.",live_tv_url:"http://172.19.17.28",home_label:"Home",live_tv_label:"Live TV",footer_text:"ISP Movie Zone · Video files are served directly by the ISP movie server."};
+const ALLOWED=new Set(Object.keys(DEFAULTS)),enc=new TextEncoder();
+function json(data,status=200,headers={}){return new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store",...headers}})}
+function equal(a,b){const x=enc.encode(String(a||"")),y=enc.encode(String(b||""));if(x.length!==y.length)return false;let d=0;for(let i=0;i<x.length;i++)d|=x[i]^y[i];return d===0}
+function b64(a){let s="";for(const b of new Uint8Array(a))s+=String.fromCharCode(b);return btoa(s).replace(/=/g,"").replace(/\+/g,"-").replace(/\//g,"_")}
+async function sign(secret,value){const k=await crypto.subtle.importKey("raw",enc.encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);return b64(await crypto.subtle.sign("HMAC",k,enc.encode(value)))}
+async function session(req,secret){const c=req.headers.get("Cookie")||"",t=c.split(";").map(x=>x.trim()).find(x=>x.startsWith("isp_admin="))?.slice(10);if(!t)return false;const [stamp,sig]=t.split(".");if(!/^\d+$/.test(stamp||"")||!sig)return false;const age=Math.floor(Date.now()/1000)-Number(stamp);return age>=0&&age<=43200&&equal(await sign(secret,stamp),sig)}
+function origin(req){const o=req.headers.get("Origin");return !o||o===new URL(req.url).origin}
+function valid(k,v){if(!ALLOWED.has(k)||typeof v!=="string"||v.length>1000)return false;if(k==="theme")return["dark","light","midnight"].includes(v);if(k==="accent_color"||k==="background_color")return/^#[0-9a-fA-F]{6}$/.test(v);if(k==="live_tv_url"||k==="logo_url"){if(!v)return k==="logo_url";try{return["http:","https:"].includes(new URL(v).protocol)}catch{return false}}return v.length<=300}
+async function settings(db){const {results}=await db.prepare("SELECT key,value FROM site_settings").all(),s={...DEFAULTS};for(const r of results||[])if(ALLOWED.has(r.key))s[r.key]=r.value;return s}
+export default{async fetch(req,env){const u=new URL(req.url);if(u.pathname.startsWith("/api/")){if(u.pathname==="/api/health")return json({ok:true,app:"ISP Movie Website",stage:"admin-settings-v1"});if(u.pathname==="/api/settings"&&req.method==="GET")return json(await settings(env.DB));if(u.pathname==="/api/settings/live-tv"&&req.method==="GET")return json({url:(await settings(env.DB)).live_tv_url});if(u.pathname==="/api/movies"&&req.method==="GET"){const {results}=await env.DB.prepare("SELECT id,title,release_year,category,poster_url,description,play_url,download_url FROM movies ORDER BY title LIMIT 200").all();return json({movies:results})}
+if(u.pathname.startsWith("/api/admin/")){if(!env.ADMIN_PASSWORD||env.ADMIN_PASSWORD.length<16)return json({error:"Admin password secret is not configured. Add ADMIN_PASSWORD in Cloudflare Worker secrets (minimum 16 characters)."},503);
+if(u.pathname==="/api/admin/login"&&req.method==="POST"){if(!origin(req))return json({error:"Invalid origin"},403);let b;try{b=await req.json()}catch{return json({error:"Invalid request"},400)}if(!equal(b.password,env.ADMIN_PASSWORD))return json({error:"Password did not match"},401);const stamp=String(Math.floor(Date.now()/1000)),sig=await sign(env.ADMIN_PASSWORD,stamp);return json({ok:true},200,{"set-cookie":`isp_admin=${stamp}.${sig}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=43200`})}
+if(u.pathname==="/api/admin/logout"&&req.method==="POST")return json({ok:true},200,{"set-cookie":"isp_admin=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0"});
+if(!await session(req,env.ADMIN_PASSWORD))return json({error:"Please log in"},401);
+if(u.pathname==="/api/admin/session"&&req.method==="GET")return json({ok:true});
+if(u.pathname==="/api/admin/settings"&&req.method==="GET")return json(await settings(env.DB));
+if(u.pathname==="/api/admin/settings"&&req.method==="POST"){if(!origin(req))return json({error:"Invalid origin"},403);let b;try{b=await req.json()}catch{return json({error:"Invalid request"},400)}const es=Object.entries(b.settings||{});if(!es.length||es.some(([k,v])=>!valid(k,v)))return json({error:"One or more settings are invalid"},400);const q=env.DB.prepare("INSERT INTO site_settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value");await env.DB.batch(es.map(([k,v])=>q.bind(k,v)));return json({ok:true,settings:await settings(env.DB)})}return json({error:"Not found"},404)}return json({error:"Not found"},404)}return env.ASSETS.fetch(req)}};
