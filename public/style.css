@@ -860,3 +860,9 @@ body{font-family:Arial,system-ui,sans-serif}
 #movieDetail .detail-hero{min-height:clamp(390px,60vh,650px)!important}
 #movieDetail .detail-close{position:sticky!important;top:10px!important;float:right!important;z-index:100!important}
 @media(max-width:600px){#movieDetail.movie-detail:not([hidden]){padding:6px!important}#movieDetail .detail-shell{max-height:calc(100dvh - 12px)!important;border-radius:15px!important}#movieDetail .detail-hero{min-height:440px!important}}
+
+/* Detail modal v4: keep fallback and primary renderer in the same centered scrollable panel. */
+#movieDetail.movie-detail:not([hidden]){position:fixed!important;display:block!important;inset:0!important;z-index:10000!important;box-sizing:border-box!important;padding:12px!important;overflow-y:auto!important;overflow-x:hidden!important;background:rgba(2,3,8,.94)!important;backdrop-filter:blur(9px)!important}
+#movieDetail.movie-detail:not([hidden])>.detail-shell{width:min(1100px,100%)!important;min-height:0!important;max-height:none!important;margin:0 auto!important;padding:0!important;overflow:visible!important;border:1px solid #ffffff2b!important;border-radius:20px!important;background:#08090e!important;box-shadow:0 30px 100px #000c!important}
+#movieDetail .detail-close{position:sticky!important;top:10px!important;float:right!important;z-index:100!important}
+@media(max-width:600px){#movieDetail.movie-detail:not([hidden]){padding:6px!important}#movieDetail.movie-detail:not([hidden])>.detail-shell{border-radius:15px!important}}
