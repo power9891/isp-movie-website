@@ -813,3 +813,11 @@ body{font-family:Arial,system-ui,sans-serif}
 @media(min-width:1600px){
  .topbar nav .nav-link{min-height:48px;padding:12px 17px;font-size:14px}
 }
+
+/* Dynamic catalogue year selector and category chips */
+.catalogue-filters{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.year-filter-label{display:inline-flex;align-items:center;gap:7px;padding:7px 10px;border:1px solid #343744;border-radius:9px;background:#151720;color:#e6e7ee;font-size:12px;font-weight:800}
+.year-filter-label select{max-width:130px;min-width:86px;background:#0d0f16;color:#fff;border:1px solid #3b3e4b;border-radius:6px;padding:7px 8px;font:inherit}
+.dynamic-category-filters{display:contents}
+.dynamic-category-filters button{white-space:nowrap}
+@media(max-width:600px){.catalogue-filters{gap:6px}.year-filter-label{font-size:11px;padding:6px 8px}.year-filter-label select{max-width:110px}}
