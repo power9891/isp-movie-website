@@ -466,3 +466,37 @@ body{font-family:Arial,system-ui,sans-serif}
  .cinema-control-row button{min-width:58px;min-height:54px;font-size:15px}
 }
 @media(min-width:1600px){.cinema-player{width:min(1700px,96vw)}}
+
+
+/* Refined mobile navigation, poster play mark and compact icon player */
+.poster-play{display:grid!important;place-items:center!important;width:48px;height:48px;border-radius:50%;background:#e91c3b!important;color:#fff!important;font-size:19px!important;line-height:1;box-shadow:0 5px 22px #0009}
+.movie-open:focus-visible .poster-play,.movie-open:hover .poster-play{transform:scale(1.08)}
+.cinema-control-row{display:flex;align-items:center;justify-content:center;gap:clamp(5px,1vw,13px);flex-wrap:wrap}
+.cinema-control-row button{font-size:0!important;display:grid;place-items:center;min-width:44px;min-height:44px;padding:0 10px}
+.cinema-control-row button::first-letter{font-size:22px}
+.cinema-control-row .player-play,.cinema-control-row .player-back,.cinema-control-row .player-forward,.cinema-control-row .player-lock,.cinema-control-row .player-fullscreen{font-size:22px!important}
+.cinema-control-row .player-mute{font-size:20px!important}
+.cinema-control-row .player-speed{min-height:42px}
+.cinema-player-top{min-height:38px}
+.cinema-player-top strong{font-size:13px}
+.media-modal-caption{font-size:10px!important;opacity:.65}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}
+.topbar nav{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;min-width:0}
+.topbar .nav-link{display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;border-radius:8px;padding:10px 13px;font-size:12px}
+.request-section{display:none}
+.request-section.is-open{display:grid;position:fixed;z-index:1000;inset:0;max-width:none;max-height:100dvh;overflow:auto;margin:0;border:0;border-radius:0;padding:clamp(22px,5vw,64px);padding-top:70px;background:rgba(10,11,17,.98)}
+.request-section .request-close{position:fixed;top:14px;right:16px;z-index:4;width:44px;height:44px;border:1px solid #ffffff35;border-radius:50%;background:#252630;color:white;font-size:23px;cursor:pointer}
+@media(max-width:760px){
+ .topbar{padding:12px 14px;gap:9px}
+ .topbar nav{width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+ .topbar .nav-link{min-width:0;padding:10px 5px;font-size:11px;text-align:center}
+ .topbar .request-movie-link{font-size:10px}
+ .cinema-control-row{gap:5px}
+ .cinema-control-row button{min-width:40px;min-height:40px}
+}
+@media(max-width:430px){
+ .topbar nav{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .topbar .nav-link{min-height:40px}
+ .cinema-control-row .player-volume{width:48px}
+ .cinema-control-row .player-speed{font-size:12px;min-width:54px}
+}
