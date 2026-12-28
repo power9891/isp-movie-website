@@ -59,12 +59,12 @@ setInterval(refreshConnectorStatus,15000);
 const discoveryStatus=$("#discoveryStatus"),syncDiscovery=$("#syncDiscovery");
 async function refreshDiscoveryStatus(){
  if(!discoveryStatus)return;
- try{const d=await api("/api/admin/discovery/status");const summary=d.summary;discoveryStatus.textContent=!d.configured?"TMDB API Key সেট করা হয়নি। Cloudflare Worker Secret TMDB_API_KEY যোগ করতে হবে.":summary?"TMDB সংযুক্ত · শেষ Sync: "+new Date(d.last_sync).toLocaleString()+" · সিঙ্ক "+summary.synced+" · বিস্তারিত "+summary.enriched+" · সমস্যা "+summary.failed:"TMDB সংযুক্ত · এখনো Sync হয়নি।"}
+ try{const d=await api("/api/admin/discovery/status");const summary=d.summary;discoveryStatus.textContent=!d.configured?"TMDB API Key সেট করা হয়নি। Cloudflare Worker Secret TMDB_API_KEY যোগ করতে হবে.":summary?"TMDB সংযুক্ত · শেষ Sync: "+new Date(d.last_sync).toLocaleString()+" · মুভি "+summary.synced+" · বিস্তারিত বাকি "+summary.queued:"TMDB সংযুক্ত · এখনো Sync হয়নি।"}
  catch(e){discoveryStatus.textContent="Discovery status পাওয়া যায়নি: "+e.message}
 }
 syncDiscovery?.addEventListener("click",async()=>{
  syncDiscovery.disabled=true;discoveryStatus.textContent="TMDB থেকে মুভির তথ্য সংগ্রহ হচ্ছে…";
- try{const d=await api("/api/admin/discovery/sync",{method:"POST",body:"{}"});discoveryStatus.textContent="Sync সম্পন্ন · মোট "+d.total+" · সিঙ্ক "+d.synced+" · বিস্তারিত "+d.enriched+" · সমস্যা "+d.failed;await loadMovies()}
+ try{const d=await api("/api/admin/discovery/sync",{method:"POST",body:"{}"});discoveryStatus.textContent="Sync সম্পন্ন · মোট "+d.total+" · বিস্তারিত সম্পন্ন "+d.enriched+" · বিস্তারিত বাকি "+d.queued_remaining;await loadMovies()}
  catch(e){discoveryStatus.textContent=e.message}
  finally{syncDiscovery.disabled=false;await refreshDiscoveryStatus()}
 });
