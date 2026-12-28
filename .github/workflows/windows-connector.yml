@@ -19,6 +19,7 @@ jobs:
         with:
           node-version: "22"
       - name: Check Worker and Admin JavaScript syntax
+        shell: bash
         run: |
           node --check --input-type=module < src/index.js
           node --check --input-type=module < src/catalog.js
