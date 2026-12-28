@@ -4,55 +4,39 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#090a0f">
-  <meta name="description" content="CINESTRX — your ISP entertainment portal. Browse movies available through your ISP network.">
+  <meta name="description" content="CINESTRX — discover movies, official trailers and movies available through your ISP network.">
   <title>CINESTRX</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/style.css?v=tmdb-catalogue-1">
+  <link rel="stylesheet" href="/style.css?v=cinematic-showcase-2">
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="/" aria-label="CINESTRX home">
-      <span class="brand-mark" aria-hidden="true"><span></span></span>
-      <span id="siteName">CINESTRX</span>
-    </a>
-    <nav aria-label="Main navigation">
-      <a class="nav-link active" id="homeLink" href="/">Home</a>
-      <a class="nav-link live-link" id="liveTv" href="http://172.19.17.28" target="_blank" rel="noopener"><span class="live-dot"></span> Live TV</a>
-    </nav>
+    <a class="brand" href="/" aria-label="CINESTRX home"><span class="brand-mark" aria-hidden="true"><span></span></span><span id="siteName">CINESTRX</span></a>
+    <nav aria-label="Main navigation"><a class="nav-link active" id="homeLink" href="/">Home</a><a class="nav-link live-link" id="liveTv" href="http://172.19.17.28" target="_blank" rel="noopener"><span class="live-dot"></span> Live TV</a></nav>
   </header>
-
   <main>
-    <section class="hero">
+    <section class="hero" id="hero">
+      <div class="hero-backdrop" id="heroBackdrop"></div>
       <div class="hero-content">
-        <p class="eyebrow"><span class="eyebrow-line"></span> YOUR ISP ENTERTAINMENT PORTAL</p>
-        <h1 id="heroTitle">Your next <span>favorite</span> movie starts here.</h1>
-        <p class="hero-copy" id="heroText">Browse the movie collection available through your ISP network.</p>
-        <label class="search-box">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m16 16 4 4"></path></svg>
-          <input id="search" type="search" placeholder="মুভির নাম লিখে খুঁজুন..." aria-label="Search movies">
-          <span class="search-hint">SEARCH</span>
-        </label>
+        <p class="eyebrow"><span class="eyebrow-line"></span><span id="heroEyebrow">CINESTRX · MOVIE DISCOVERY</span></p>
+        <h1 id="heroTitle">Discover your next <span>favorite</span> movie.</h1>
+        <p class="hero-copy" id="heroText">Explore movies, new releases and official trailers.</p>
+        <div class="hero-buttons"><button id="heroView" type="button">Explore Movie <span>→</span></button><button id="heroTrailer" class="hero-trailer" type="button" hidden>▶ Watch Trailer</button></div>
+        <label class="search-box"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m16 16 4 4"></path></svg><input id="search" type="search" placeholder="মুভির নাম লিখে খুঁজুন..." aria-label="Search movies"><span class="search-hint">SEARCH</span></label>
+        <div id="heroDots" class="hero-dots" aria-label="Featured movies"></div>
       </div>
-      <div class="hero-art" aria-hidden="true">
-        <div class="art-glow"></div><div class="art-ring ring-one"></div><div class="art-ring ring-two"></div>
-        <div class="art-play"><span></span></div>
-        <span class="art-word">CINE<span>STRX</span></span>
-      </div>
+      <div class="hero-art" aria-hidden="true"><div class="art-glow"></div><div class="art-ring ring-one"></div><div class="art-ring ring-two"></div><div class="art-play"><span></span></div><span class="art-word">CINE<span>STRX</span></span></div>
     </section>
-
     <section class="catalogue">
-      <div class="section-head">
-        <div><p class="section-kicker">EXPLORE COLLECTION</p><h2>Movies <span>for you</span></h2></div>
-        <span class="movie-count" id="count">লোড হচ্ছে…</span>
-      </div>
-      <div class="catalogue-filters" id="catalogueFilters"><button type="button" class="active" data-filter="all">All Movies</button><button type="button" data-filter="top10">Top 10</button><button type="button" data-filter="upcoming">Upcoming</button><button type="button" data-filter="2026">2026</button><button type="button" data-filter="2025">2025</button><button type="button" data-filter="2024">2024</button><button type="button" data-filter="Hindi">Hindi</button><button type="button" data-filter="Bangla">Bangla</button><button type="button" data-filter="English">English</button></div><section id="movies" class="movie-grid" aria-live="polite"><p class="muted">মুভি তালিকা লোড হচ্ছে…</p></section>
-      <p id="notice" class="notice"></p>
+      <div class="section-head"><div><p class="section-kicker">EXPLORE COLLECTION</p><h2>Movies <span>for you</span></h2></div><span class="movie-count" id="count">লোড হচ্ছে…</span></div>
+      <div class="catalogue-filters" id="catalogueFilters"><button type="button" class="active" data-filter="all">All Movies</button><button type="button" data-filter="top10">Top 10</button><button type="button" data-filter="upcoming">Upcoming</button><button type="button" data-filter="2026">2026</button><button type="button" data-filter="2025">2025</button><button type="button" data-filter="2024">2024</button><button type="button" data-filter="Hindi">Hindi</button><button type="button" data-filter="Bangla">Bangla</button><button type="button" data-filter="English">English</button><button type="button" data-filter="Tamil">Tamil</button><button type="button" data-filter="Dual Audio">Dual Audio</button></div>
+      <section id="movies" class="movie-grid" aria-live="polite"><p class="muted">মুভি তালিকা লোড হচ্ছে…</p></section>
     </section>
   </main>
-
+  <section id="movieDetail" class="movie-detail" hidden aria-live="polite"></section>
   <footer><span class="footer-brand">CINESTRX</span><span id="footerText">ভিডিও ফাইল সরাসরি ISP মুভি সার্ভার থেকে সরবরাহ করা হয়।</span><span class="footer-credit">Developed &amp; Managed by Bijoy</span><span class="footer-credit">This product uses the TMDB API but is not endorsed or certified by <a href="https://www.themoviedb.org" target="_blank" rel="noopener">TMDB</a>.</span></footer>
-  <script src="/app.js?v=cinestrx-theme-manager-1"></script>
+  <script src="/app.js?v=cinematic-showcase-2"></script>
 </body>
 </html>
