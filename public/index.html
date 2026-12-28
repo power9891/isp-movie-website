@@ -78,9 +78,10 @@
         if(backdrop)backdrop.style.backgroundImage='linear-gradient(90deg,rgba(5,6,12,.96) 0%,rgba(5,6,12,.72) 48%,rgba(5,6,12,.16) 100%),linear-gradient(0deg,rgba(5,6,12,.88),transparent 60%),url("'+(featured.backdrop_url||featured.poster_url||'')+'")';
         const eyebrow=document.getElementById('heroEyebrow');if(eyebrow)eyebrow.textContent='CINESTRX · FEATURED MOVIE';
         const title=document.getElementById('heroTitle');if(title)title.textContent=featured.title||'Discover your next movie';
-        const copy=document.getElementById('heroText');if(copy)copy.textContent=[featured.release_year,featured.category,featured.description].filter(Boolean).join(' · ')||'Explore movies, new releases and official trailers.';
-        const open=document.getElementById('heroOpenMovie');if(open){open.hidden=false;open.onclick=function(){const card=grid.querySelector('.movie-open');if(card)card.click();else document.getElementById('catalogueFilters')?.scrollIntoView({behavior:'smooth'})}}
-        const dots=document.getElementById('heroDots');if(dots)dots.innerHTML='<span class="hero-dot-active"></span><span></span><span></span>';
+        const meta=document.getElementById('heroMeta')||document.createElement('p');meta.id='heroMeta';meta.className='hero-meta';meta.textContent=[featured.release_year,featured.category,Number(featured.vote_average)>0?'★ '+Number(featured.vote_average).toFixed(1):''].filter(Boolean).join(' · ');if(!meta.parentNode)title?.after(meta);
+        const copy=document.getElementById('heroText');if(copy)copy.textContent=(featured.description||'Discover this movie on CINESTRX.').slice(0,155);
+        const open=document.getElementById('heroOpenMovie');if(open){open.hidden=false;open.onclick=function(){const card=Array.from(grid.querySelectorAll('[data-movie]')).find(el=>el.dataset.movie===String(featured.id));if(card)card.click();else document.getElementById('catalogueFilters')?.scrollIntoView({behavior:'smooth'})}}
+        const dots=document.getElementById('heroDots');if(dots)dots.innerHTML='<span class="hero-dot-active"></span>';const thumbs=document.getElementById('heroThumbnails');if(thumbs){thumbs.innerHTML='';thumbs.hidden=true;}
       }
       const fragment=document.createDocumentFragment();
       movies.forEach(function(movie){
