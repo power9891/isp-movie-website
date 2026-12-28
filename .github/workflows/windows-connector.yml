@@ -26,6 +26,8 @@ jobs:
         run: |
           node --check --input-type=module < src/index.js
           node --check --input-type=module < src/catalog.js
+          node --check --input-type=module < src/discovery.js
+          node --check public/app.js
           node --check public/admin.js
       - name: Check Python syntax
         run: python -m py_compile connector/windows_connector.py
