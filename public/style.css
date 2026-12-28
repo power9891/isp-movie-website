@@ -866,3 +866,18 @@ body{font-family:Arial,system-ui,sans-serif}
 #movieDetail.movie-detail:not([hidden])>.detail-shell{width:min(1100px,100%)!important;min-height:0!important;max-height:none!important;margin:0 auto!important;padding:0!important;overflow:visible!important;border:1px solid #ffffff2b!important;border-radius:20px!important;background:#08090e!important;box-shadow:0 30px 100px #000c!important}
 #movieDetail .detail-close{position:sticky!important;top:10px!important;float:right!important;z-index:100!important}
 @media(max-width:600px){#movieDetail.movie-detail:not([hidden]){padding:6px!important}#movieDetail.movie-detail:not([hidden])>.detail-shell{border-radius:15px!important}}
+
+/* Mobile navigation: keep all three actions in one balanced centered row. */
+@media(max-width:760px){
+ .topbar{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:9px!important;padding:10px 14px!important}
+ .topbar .brand{align-self:center!important;justify-content:center!important}
+ .topbar nav{width:100%!important;display:flex!important;flex-direction:row!important;align-items:stretch!important;justify-content:center!important;gap:8px!important;overflow:visible!important;padding:0!important}
+ .topbar nav .nav-link{display:flex!important;flex:1 1 0!important;min-width:0!important;min-height:42px!important;align-items:center!important;justify-content:center!important;flex-direction:row!important;gap:6px!important;padding:8px 5px!important;border-radius:10px!important;font-size:clamp(10px,3vw,12px)!important;line-height:1.1!important;white-space:nowrap!important}
+ .topbar .nav-icon{width:17px!important;height:17px!important;flex:0 0 17px!important;font-size:12px!important}
+ .topbar .live-dot{margin:0!important}
+}
+@media(max-width:360px){
+ .topbar{padding-inline:9px!important}
+ .topbar nav{gap:5px!important}
+ .topbar nav .nav-link{font-size:9px!important;padding-inline:2px!important;gap:4px!important}
+}
