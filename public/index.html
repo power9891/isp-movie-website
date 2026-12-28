@@ -119,5 +119,32 @@
  });
 })();
 </script>
+
+<script>
+/* Consistent navigation switch: exactly one selected item at a time. */
+(function(){
+ const nav=document.querySelector('.topbar nav');
+ if(!nav)return;
+ const home=document.getElementById('homeLink');
+ const request=nav.querySelector('.request-movie-link');
+ const help=document.getElementById('playbackHelpOpen');
+ const live=document.getElementById('liveTv');
+ const requestPanel=document.getElementById('movieRequest');
+ const helpPanel=document.getElementById('playbackHelp');
+ const items=[home,request,help,live].filter(Boolean);
+ function activate(item){items.forEach(el=>{el.classList.toggle('active',el===item);if(el===item)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current')});}
+ activate(home);
+ request?.addEventListener('click',()=>activate(request));
+ requestPanel?.querySelector('.request-close')?.addEventListener('click',()=>activate(home));
+ requestPanel?.addEventListener('click',e=>{if(e.target===requestPanel)activate(home)});
+ help?.addEventListener('click',()=>activate(help));
+ document.getElementById('playbackHelpClose')?.addEventListener('click',()=>activate(home));
+ helpPanel?.addEventListener('click',e=>{if(e.target===helpPanel)activate(home)});
+ live?.addEventListener('click',()=>activate(live));
+ home?.addEventListener('click',()=>activate(home));
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!requestPanel?.classList.contains('is-open')&&helpPanel?.hidden!==false)activate(home)}});
+})();
+</script>
+
 </body>
 </html>
