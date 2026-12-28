@@ -500,3 +500,44 @@ body{font-family:Arial,system-ui,sans-serif}
  .cinema-control-row .player-volume{width:48px}
  .cinema-control-row .player-speed{font-size:12px;min-width:54px}
 }
+
+
+/* CINESTRX cinema player — clean edge-to-edge streaming layout */
+#moviePlayerModal.media-modal{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;display:flex!important;align-items:center!important;justify-content:center!important;overflow:hidden!important;background:#000!important;z-index:9999!important}
+#moviePlayerModal.media-modal[hidden]{display:none!important}
+#moviePlayerModal .cinema-player{position:relative!important;display:flex!important;flex-direction:column!important;justify-content:center!important;gap:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;overflow:hidden!important;background:#000!important;border:0!important;border-radius:0!important}
+#moviePlayerModal .cinema-player-top{position:absolute!important;z-index:8!important;top:max(10px,env(safe-area-inset-top))!important;left:14px!important;right:14px!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;min-height:34px!important;margin:0!important;padding:0!important;background:transparent!important;transition:opacity .22s ease!important}
+#moviePlayerModal .cinema-player-top strong{max-width:calc(100% - 48px)!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;color:#fff!important;font-size:13px!important;font-weight:700!important;text-shadow:0 1px 8px #000!important}
+#moviePlayerModal .player-close{display:grid!important;place-items:center!important;width:34px!important;height:34px!important;min-width:34px!important;padding:0!important;border:1px solid #ffffff30!important;border-radius:50%!important;background:#171820b8!important;color:#fff!important;font-size:20px!important;line-height:1!important}
+#moviePlayerModal .cinema-video-stage{position:relative!important;flex:1 1 auto!important;width:100vw!important;height:100%!important;max-height:none!important;min-height:0!important;aspect-ratio:auto!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;overflow:hidden!important;background:#000!important;display:flex!important;align-items:center!important;justify-content:center!important}
+#moviePlayerModal .cinema-video-stage video{display:block!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important;background:#000!important}
+#moviePlayerModal .cinema-controls{position:absolute!important;z-index:7!important;left:0!important;right:0!important;bottom:0!important;padding:44px 14px max(14px,env(safe-area-inset-bottom))!important;background:linear-gradient(0deg,rgba(0,0,0,.94),rgba(0,0,0,.68) 62%,transparent)!important;opacity:1!important;transition:opacity .22s ease!important}
+#moviePlayerModal .cinema-progress-row{display:flex!important;align-items:center!important;gap:9px!important;width:100%!important;margin:0 0 12px!important;color:#fff!important;font-size:11px!important;font-variant-numeric:tabular-nums!important}
+#moviePlayerModal .player-seek{flex:1 1 auto!important;width:100%!important;height:4px!important;min-width:0!important;margin:0!important;accent-color:#f3264b!important;cursor:pointer!important}
+#moviePlayerModal .player-current,#moviePlayerModal .player-duration{white-space:nowrap!important;color:#f5f5f7!important}
+#moviePlayerModal .cinema-control-row{display:flex!important;align-items:center!important;justify-content:center!important;flex-wrap:nowrap!important;gap:clamp(5px,1.6vw,14px)!important;width:100%!important;margin:0!important;padding:0!important}
+#moviePlayerModal .cinema-control-row button{display:grid!important;place-items:center!important;flex:0 0 36px!important;width:36px!important;min-width:36px!important;height:36px!important;min-height:36px!important;padding:0!important;border:1px solid #ffffff20!important;border-radius:50%!important;background:#ffffff14!important;color:#fff!important;font-size:17px!important;line-height:1!important;box-shadow:none!important}
+#moviePlayerModal .cinema-control-row button:hover{background:#ffffff2b!important}
+#moviePlayerModal .cinema-control-row .player-play{background:#f3264b!important;border-color:#f3264b!important}
+#moviePlayerModal .player-volume{flex:0 1 68px!important;width:68px!important;min-width:32px!important;height:4px!important;margin:0!important;accent-color:#f3264b!important}
+#moviePlayerModal .player-speed{flex:0 0 48px!important;width:48px!important;min-width:48px!important;height:34px!important;min-height:34px!important;padding:0 2px!important;border:1px solid #ffffff28!important;border-radius:18px!important;background:#ffffff14!important;color:#fff!important;font-size:11px!important;text-align:center!important}
+#moviePlayerModal .player-locked-indicator{position:absolute!important;z-index:9!important;left:50%!important;right:auto!important;bottom:max(18px,env(safe-area-inset-bottom))!important;transform:translateX(-50%)!important}
+#moviePlayerModal .player-unlock{width:42px!important;height:42px!important;min-width:42px!important;padding:0!important;border-radius:50%!important;font-size:18px!important}
+#moviePlayerModal .player-source-error{position:absolute!important;z-index:12!important;left:5%!important;right:5%!important;top:50%!important;transform:translateY(-50%)!important;max-height:65%!important;overflow:auto!important}
+#moviePlayerModal .cinema-player.controls-hidden .cinema-controls,#moviePlayerModal .cinema-player.controls-hidden .cinema-player-top{opacity:0!important;pointer-events:none!important}
+#moviePlayerModal .cinema-controls.is-locked{opacity:0!important;pointer-events:none!important}
+@media(max-width:430px){
+ #moviePlayerModal .cinema-controls{padding:38px 8px max(12px,env(safe-area-inset-bottom))!important}
+ #moviePlayerModal .cinema-progress-row{gap:6px;margin-bottom:10px!important;font-size:10px!important}
+ #moviePlayerModal .cinema-control-row{gap:5px!important}
+ #moviePlayerModal .cinema-control-row button{flex-basis:32px!important;width:32px!important;min-width:32px!important;height:32px!important;min-height:32px!important;font-size:15px!important}
+ #moviePlayerModal .player-volume{flex-basis:42px!important;width:42px!important}
+ #moviePlayerModal .player-speed{flex-basis:42px!important;width:42px!important;min-width:42px!important;height:30px!important;min-height:30px!important;font-size:10px!important}
+}
+@media(orientation:landscape) and (max-height:520px){
+ #moviePlayerModal .cinema-player-top{top:max(5px,env(safe-area-inset-top))!important;left:10px!important;right:10px!important}
+ #moviePlayerModal .cinema-video-stage{height:100dvh!important}
+ #moviePlayerModal .cinema-controls{padding:30px 12px max(7px,env(safe-area-inset-bottom))!important}
+ #moviePlayerModal .cinema-progress-row{margin-bottom:7px!important}
+ #moviePlayerModal .cinema-control-row button{width:32px!important;height:32px!important;min-width:32px!important;min-height:32px!important}
+}
