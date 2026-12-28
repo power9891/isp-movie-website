@@ -727,3 +727,5 @@ body{font-family:Arial,system-ui,sans-serif}
  .movie.poster-only .poster-play{width:58px;height:58px}
 }
 @media(prefers-reduced-motion:reduce){#hero .hero-navigation button{transition:none}}
+
+#hero .hero-navigation button[hidden]{display:none!important}
