@@ -770,3 +770,46 @@ body{font-family:Arial,system-ui,sans-serif}
 /* Clean refresh state: keep Home icon only and hide fallback hero copy until movie data is ready. */
 .topbar #homeLink>span:not(.nav-icon){display:none!important}
 #hero:not(.has-showcase) .eyebrow,#hero:not(.has-showcase) #heroTitle,#hero:not(.has-showcase) #heroText{visibility:hidden!important}
+
+/* Unified responsive navigation switches */
+.topbar nav .nav-link,
+.topbar nav .nav-link:visited{
+ display:inline-flex!important;align-items:center;justify-content:center;gap:7px;
+ min-height:42px;padding:9px 13px;border:1px solid #343640!important;
+ border-radius:9px;background:#151720!important;color:#c9cad3!important;
+ box-shadow:none!important;font-size:12px;font-weight:800;line-height:1.2;
+ text-decoration:none;white-space:nowrap;transition:background .18s,border-color .18s,color .18s,box-shadow .18s;
+}
+.topbar nav .nav-link:hover,.topbar nav .nav-link:focus-visible{
+ background:#252733!important;border-color:#555866!important;color:#fff!important;
+}
+.topbar nav .nav-link.active,
+.topbar nav .nav-link.active:visited{
+ background:linear-gradient(135deg,#f52d4d,#c90c31)!important;
+ border-color:#ff647c!important;color:#fff!important;
+ box-shadow:0 4px 16px rgba(240,24,53,.28)!important;
+}
+.topbar #homeLink>span:not(.nav-icon){display:inline!important}
+.topbar .nav-icon{flex:0 0 20px;width:20px;height:20px;display:inline-grid;place-items:center;border-radius:6px;background:#ffffff12;font-size:14px;line-height:1}
+.topbar .live-link{background:#151720!important;border-color:#343640!important}
+.topbar .live-link.active{background:linear-gradient(135deg,#f52d4d,#c90c31)!important;border-color:#ff647c!important}
+.topbar .live-dot{margin:0;width:7px;height:7px;flex:0 0 7px}
+@media(max-width:760px){
+ .topbar{width:100%;height:auto;min-height:0;display:flex;flex-direction:column;align-items:stretch;gap:10px;padding:10px 12px}
+ .topbar .brand{align-self:flex-start}
+ .topbar nav{width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;overflow:visible}
+ .topbar nav .nav-link{min-width:0;min-height:44px;padding:7px 3px;gap:4px;font-size:clamp(9px,2.7vw,11px);white-space:normal;text-align:center}
+ .topbar .nav-icon{width:18px;height:18px;flex-basis:18px;font-size:12px}
+}
+@media(max-width:360px){
+ .topbar nav{gap:4px}
+ .topbar nav .nav-link{font-size:9px;padding-inline:1px}
+}
+@media(min-width:761px) and (max-width:1100px){
+ .topbar{padding-inline:clamp(16px,3vw,32px);gap:12px}
+ .topbar nav{gap:6px}
+ .topbar nav .nav-link{padding:9px 10px;font-size:11px}
+}
+@media(min-width:1600px){
+ .topbar nav .nav-link{min-height:48px;padding:12px 17px;font-size:14px}
+}
