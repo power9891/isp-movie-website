@@ -59,7 +59,7 @@ setInterval(refreshConnectorStatus,15000);
 const discoveryStatus=$("#discoveryStatus"),syncDiscovery=$("#syncDiscovery");
 async function refreshDiscoveryStatus(){
  if(!discoveryStatus)return;
- try{const d=await api("/api/admin/discovery/status");const summary=d.summary;discoveryStatus.textContent=!d.configured?"TMDB API Key সেট করা হয়নি। Cloudflare Worker Secret TMDB_API_KEY যোগ করতে হবে.":summary?"TMDB সংযুক্ত · শেষ Sync: "+new Date(d.last_sync).toLocaleString()+" · মুভি "+summary.synced+" · বিস্তারিত বাকি "+summary.queued:"TMDB সংযুক্ত · এখনো Sync হয়নি।"}
+ try{const d=await api("/api/admin/discovery/status");const summary=d.summary;discoveryStatus.textContent=!d.configured?"TMDB API Key সেট করা হয়নি। Cloudflare Worker Secret TMDB_API_KEY যোগ করতে হবে.":summary?"TMDB সংযুক্ত · শেষ Sync: "+new Date(d.last_sync).toLocaleString()+" · মুভি "+summary.synced+" · বিস্তারিত বাকি "+d.queue_remaining:"TMDB সংযুক্ত · এখনো Sync হয়নি।"}
  catch(e){discoveryStatus.textContent="Discovery status পাওয়া যায়নি: "+e.message}
 }
 syncDiscovery?.addEventListener("click",async()=>{
