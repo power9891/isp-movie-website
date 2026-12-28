@@ -352,3 +352,20 @@ body{font-family:Arial,system-ui,sans-serif}
 @media(max-width:600px){#trailerModal .media-modal-shell{width:100vw!important}#trailerModal .media-modal-video{width:100vw!important;aspect-ratio:16/9!important}#trailerModal .media-modal-close{width:25px!important;height:25px!important;min-width:25px!important;min-height:25px!important;max-width:25px!important;max-height:25px!important;font-size:12px!important}}
 
 .actions .action-unavailable{opacity:.55!important;cursor:not-allowed!important;background:#30313c!important;border:1px solid #ffffff25!important;box-shadow:none!important}
+
+
+/* Poster-only home catalogue: details live inside the movie detail view */
+#hero{display:none!important}
+.catalogue{padding-top:30px}
+.catalogue-search{display:flex;margin:0 0 22px;width:min(100%,520px)}
+.movie-grid{grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:14px}
+.movie.poster-only{background:transparent;border:0;border-radius:8px;box-shadow:none;overflow:hidden;transition:transform .2s}
+.movie.poster-only:hover{transform:translateY(-3px);border:0;box-shadow:none}
+.movie.poster-only .movie-open{display:block;width:100%;padding:0;border:0;background:transparent;cursor:pointer;text-align:inherit}
+.movie.poster-only .poster{position:relative;aspect-ratio:2/3;border-radius:9px;overflow:hidden;background:#191a23}
+.movie.poster-only .poster img{display:block;width:100%;height:100%;object-fit:cover}
+.movie.poster-only .poster-play{position:absolute;right:9px;bottom:9px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#090a0fcc;border:1px solid #ffffff55;color:#fff;font-size:15px;opacity:0;transition:opacity .2s}
+.movie.poster-only:hover .poster-play,.movie.poster-only .movie-open:focus-visible .poster-play{opacity:1}
+.movie.poster-only .movie-info{display:none!important}
+@media(max-width:760px){.catalogue{padding:22px 12px 42px}.catalogue-search{width:100%;height:46px;margin-bottom:16px}.movie-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.movie.poster-only .poster{border-radius:7px}.movie.poster-only .poster-play{width:25px;height:25px;right:6px;bottom:6px;opacity:1;font-size:12px}}
+@media(min-width:761px) and (max-width:1100px){.movie-grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
