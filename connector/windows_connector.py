@@ -218,7 +218,8 @@ class ConnectorApp:
             parser.feed(html.decode("utf-8", "replace"))
             for href in parser.hrefs:
                 u = safe_url(href, page_url)
-                if not u or u.netloc != root.netloc or not u.path.startswith(root.path): continue
+                root_prefix = root.path if root.path.endswith("/") else root.path + "/"
+                if not u or u.netloc != root.netloc or not (u.path == root.path or u.path.startswith(root_prefix)): continue
                 full = u.geturl()
                 if VIDEO.search(u.path):
                     seen_files.add(full)
