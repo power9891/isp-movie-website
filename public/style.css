@@ -338,3 +338,5 @@ body{font-family:Arial,system-ui,sans-serif}
  .cast-character{font-size:9px}
  .detail-actions .action-unavailable{font-size:10px}
 }
+
+#trailerModal.media-modal[hidden]{display:none!important}
