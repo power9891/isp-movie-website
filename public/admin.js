@@ -98,7 +98,8 @@ refreshDiscoveryStatus();
   }catch(e){msg.textContent="সেভ হয়নি: "+e.message}
   finally{save.disabled=false}
  }
- search.addEventListener("input",populate);\n save.addEventListener("click",saveLink);
+ search.addEventListener("input",populate);
+ save.addEventListener("click",saveLink);
  url.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();saveLink()}});
  populate();
 })();
