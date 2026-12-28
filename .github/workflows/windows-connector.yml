@@ -3,6 +3,9 @@ on:
   push:
     paths:
       - "connector/**"
+      - "src/**"
+      - "public/admin.js"
+      - "public/admin.html"
       - ".github/workflows/windows-connector.yml"
   workflow_dispatch:
 permissions:
