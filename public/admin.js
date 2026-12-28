@@ -69,3 +69,36 @@ syncDiscovery?.addEventListener("click",async()=>{
  finally{syncDiscovery.disabled=false;await refreshDiscoveryStatus()}
 });
 refreshDiscoveryStatus();
+
+
+// Quick Video Link: attach a video URL without opening the full movie editor.
+(function(){
+ const manager=document.querySelector(".movieManager");if(!manager)return;
+ const box=document.createElement("section");box.className="quickVideoManager";
+ box.style.cssText="margin:18px 0;padding:18px;border:1px solid #71313b;border-radius:14px;background:#171114";
+ box.innerHTML='<h3 style="margin:0 0 6px">Quick Video Link</h3><p style="margin:0 0 14px;color:#aaa">মুভির বিস্তারিত Edit না করেই শুধু ভিডিও লিংক যুক্ত করুন। Enter চাপলেই Play ও Download দুটোতেই সেভ হবে।</p><label>মুভি খুঁজুন<select id="quickVideoMovie" style="width:100%;margin-top:6px"><option value="">মুভি তালিকা লোড হচ্ছে…</option></select></label><label style="display:block;margin-top:12px">Video URL<input id="quickVideoUrl" type="url" placeholder="http://172.16.50.14/path/movie.mp4" style="width:100%;margin-top:6px" autocomplete="url"></label><p id="quickVideoMessage" class="message" role="status"></p><button type="button" id="quickVideoSave">Save Video Link</button>';
+ manager.parentNode.insertBefore(box,manager);
+ const select=box.querySelector("#quickVideoMovie"),url=box.querySelector("#quickVideoUrl"),msg=box.querySelector("#quickVideoMessage"),save=box.querySelector("#quickVideoSave");
+ function populate(){
+  const items=movieList?._items||[],chosen=select.value;
+  select.innerHTML='<option value="">মুভি নির্বাচন করুন</option>'+items.map(m=>'<option value="'+movieEsc(m.id)+'">'+movieEsc(m.title)+(m.release_year?' ('+movieEsc(m.release_year)+')':'')+'</option>').join("");
+  if(items.some(m=>m.id===chosen))select.value=chosen;
+ }
+ const oldLoadMovies=loadMovies;
+ loadMovies=async function(){await oldLoadMovies();populate()};
+ async function saveLink(){
+  const id=select.value,value=url.value.trim(),m=(movieList?._items||[]).find(x=>x.id===id);
+  if(!m){msg.textContent="আগে একটি মুভি নির্বাচন করুন।";select.focus();return}
+  if(!value){msg.textContent="ভিডিও URL দিন।";url.focus();return}
+  try{const parsed=new URL(value);if(!["http:","https:"].includes(parsed.protocol))throw Error("শুধু http বা https লিংক দেওয়া যাবে।")}catch(e){msg.textContent=e.message||"সঠিক Video URL দিন।";url.focus();return}
+  save.disabled=true;msg.textContent="লিংক সেভ হচ্ছে…";
+  try{
+   await api("/api/admin/movies/"+encodeURIComponent(id),{method:"PUT",body:JSON.stringify({title:m.title,release_year:m.release_year??"",category:m.category??"",poster_url:m.poster_url??"",description:m.description??"",source_key:m.source_key??"",video_url:value})});
+   msg.textContent="সফল! Play ও Download—দুটির লিংক আপডেট হয়েছে।";url.value="";await loadMovies();select.value=id;
+  }catch(e){msg.textContent="সেভ হয়নি: "+e.message}
+  finally{save.disabled=false}
+ }
+ save.addEventListener("click",saveLink);
+ url.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();saveLink()}});
+ populate();
+})();
