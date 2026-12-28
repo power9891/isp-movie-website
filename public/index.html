@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/style.css?v=showcase-controls-responsive-20261229-1">
+  <link rel="stylesheet" href="/style.css?v=showcase-clean-search-layout-20261229-1">
 </head>
 <body>
   <header class="topbar">
@@ -25,7 +25,7 @@
         <p class="hero-copy" id="heroText">Explore movies, new releases and official trailers.</p>
         
         
-        <div id="heroDots" class="hero-dots" aria-label="Featured movies"></div><div class="hero-navigation" aria-label="Featured movies navigation"><button type="button" id="heroPrev" aria-label="Previous featured movie">‹</button><button type="button" id="heroNext" aria-label="Next featured movie">›</button></div><div id="heroThumbnails" class="hero-thumbnails" aria-label="Choose featured movie" hidden></div>
+        <div id="heroDots" class="hero-dots" aria-label="Featured movies" hidden></div><div id="heroThumbnails" class="hero-thumbnails" aria-label="Choose featured movie" hidden></div>
       </div>
       
     </section>
@@ -47,8 +47,8 @@
       <div class="request-submit-row"><button type="submit" id="movieRequestSubmit">Send Movie Request <span>↗</span></button><p id="movieRequestStatus" role="status" aria-live="polite"></p></div>
     </form>
   </section>
-    <section class="catalogue"><label class="search-box catalogue-search" aria-label="Search Movie"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m16 16 4 4"></path></svg><input id="search" type="search" placeholder="Search Movie" aria-label="Search Movie"></label>
-      <div class="section-head"><div><p class="section-kicker">EXPLORE COLLECTION</p><h2>Movies <span>for you</span></h2></div></div>
+    <section class="catalogue">
+      <div class="section-head"><div><p class="section-kicker">EXPLORE COLLECTION</p><h2>Movies <span>for you</span></h2></div><label class="search-box catalogue-search" aria-label="Search Movie"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m16 16 4 4"></path></svg><input id="search" type="search" placeholder="Search Movie" aria-label="Search Movie"></label></div>
       <div class="catalogue-filters" id="catalogueFilters"><button type="button" class="active" data-filter="all">All Movies</button><button type="button" data-filter="top10">Top 10</button><button type="button" data-filter="upcoming">Upcoming</button><button type="button" data-filter="2026">2026</button><button type="button" data-filter="2025">2025</button><button type="button" data-filter="2024">2024</button><button type="button" data-filter="Hindi">Hindi</button><button type="button" data-filter="Bangla">Bangla</button><button type="button" data-filter="English">English</button><button type="button" data-filter="Tamil">Tamil</button><button type="button" data-filter="Dual Audio">Dual Audio</button></div>
       <section id="movies" class="movie-grid" aria-live="polite"><p class="muted">মুভি তালিকা লোড হচ্ছে…</p></section>
     </section>
