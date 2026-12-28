@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/style.css?v=cinematic-home-redesign-20261229-1">
+  <link rel="stylesheet" href="/style.css?v=cinematic-home-search-play-20261229-1">
 </head>
 <body>
   <header class="topbar">
@@ -25,7 +25,7 @@
         <p class="hero-copy" id="heroText">Explore movies, new releases and official trailers.</p>
         
         
-        <div id="heroDots" class="hero-dots" aria-label="Featured movies"></div><div id="heroThumbnails" class="hero-thumbnails" aria-label="Choose featured movie" hidden></div><button type="button" id="heroOpenMovie" class="hero-open-movie">View Details <span>↗</span></button>
+        <div id="heroDots" class="hero-dots" aria-label="Featured movies"></div><div id="heroThumbnails" class="hero-thumbnails" aria-label="Choose featured movie" hidden></div>
       </div>
       
     </section>
@@ -47,7 +47,7 @@
       <div class="request-submit-row"><button type="submit" id="movieRequestSubmit">Send Movie Request <span>↗</span></button><p id="movieRequestStatus" role="status" aria-live="polite"></p></div>
     </form>
   </section>
-    <section class="catalogue"><label class="search-box catalogue-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m16 16 4 4"></path></svg><input id="search" type="search" placeholder="মুভির নাম লিখে খুঁজুন..." aria-label="Search movies"><span class="search-hint">SEARCH</span></label>
+    <section class="catalogue"><label class="search-box catalogue-search" aria-label="Search Movie"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m16 16 4 4"></path></svg><input id="search" type="search" placeholder="Search Movie" aria-label="Search Movie"></label>
       <div class="section-head"><div><p class="section-kicker">EXPLORE COLLECTION</p><h2>Movies <span>for you</span></h2></div></div>
       <div class="catalogue-filters" id="catalogueFilters"><button type="button" class="active" data-filter="all">All Movies</button><button type="button" data-filter="top10">Top 10</button><button type="button" data-filter="upcoming">Upcoming</button><button type="button" data-filter="2026">2026</button><button type="button" data-filter="2025">2025</button><button type="button" data-filter="2024">2024</button><button type="button" data-filter="Hindi">Hindi</button><button type="button" data-filter="Bangla">Bangla</button><button type="button" data-filter="English">English</button><button type="button" data-filter="Tamil">Tamil</button><button type="button" data-filter="Dual Audio">Dual Audio</button></div>
       <section id="movies" class="movie-grid" aria-live="polite"><p class="muted">মুভি তালিকা লোড হচ্ছে…</p></section>
@@ -55,7 +55,7 @@
   </main>
   <section id="movieDetail" class="movie-detail" hidden aria-live="polite"></section><section id="playbackHelp" class="media-modal" hidden aria-label="ভিডিও প্লে সহায়তা"><div class="media-modal-shell playback-help-panel"><button class="media-modal-close" type="button" id="playbackHelpClose" aria-label="Close">✕</button><h2>ভিডিও প্লে না হলে কী করবেন?</h2><p>প্রথমে পেজটি রিফ্রেশ করে আবার Play Movie চাপুন। ভিডিও না চললে নিচের পরামর্শগুলো অনুসরণ করুন।</p><h3>মোবাইল</h3><ul><li><b>Android:</b> Google Chrome-এর সর্বশেষ সংস্করণ ব্যবহার করুন। Chrome-এ না চললে Firefox দিয়ে চেষ্টা করুন।</li><li><b>iPhone/iPad:</b> Safari-এর সর্বশেষ সংস্করণ ব্যবহার করুন।</li></ul><h3>কম্পিউটার / ল্যাপটপ</h3><ul><li>Google Chrome অথবা Microsoft Edge-এর সর্বশেষ সংস্করণ ব্যবহার করুন। Firefox-ও চেষ্টা করতে পারেন।</li></ul><h3>Smart TV</h3><ul><li>TV-র নিজস্ব Browser আপডেট করে চেষ্টা করুন। Android/Google TV হলে Chrome সমর্থিত থাকলে Chrome ব্যবহার করুন। সব TV browser সব ভিডিও ফরম্যাট চালাতে পারে না।</li></ul><div class="playback-help-note"><b>গুরুত্বপূর্ণ:</b> কিছু MKV/AVI ফাইল ব্রাউজারে নাও চলতে পারে। MP4 (H.264 video + AAC audio) সাধারণত বেশি compatible। ভিডিও সার্ভার বা নেটওয়ার্কে প্রবেশাধিকার না থাকলেও প্লে হবে না।</div><p>তারপরও সমস্যা হলে অন্য ব্রাউজারে চেষ্টা করুন অথবা CINESTRX সাপোর্টে জানান।</p></div></section><section id="trailerModal" class="media-modal" hidden aria-label="Watch trailer"></section><section id="moviePlayerModal" class="media-modal" hidden aria-label="Play movie"></section>
   <footer><span class="footer-brand">CINESTRX</span><span id="footerText">ভিডিও ফাইল সরাসরি ISP মুভি সার্ভার থেকে সরবরাহ করা হয়।</span><span class="footer-credit">Developed &amp; Managed by Bijoy</span></footer>
-  <script src="/app.js?v=cinematic-home-redesign-20261229-1"></script>
+  <script src="/app.js?v=cinematic-home-search-play-20261229-1"></script>
 
 <script>
 /* Independent catalogue recovery: works even if app.js fails before start(). */
