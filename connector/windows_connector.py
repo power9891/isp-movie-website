@@ -2,7 +2,7 @@ import json, os, queue, re, threading, time
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urljoin, urlparse, unquote
-from urllib.request import Request, urlopen
+from urllib.request import Request, urlopen, HTTPRedirectHandler, build_opener
 from urllib.error import HTTPError, URLError
 import tkinter as tk
 from tkinter import ttk, messagebox
@@ -50,6 +50,16 @@ def http_json(url, method="GET", token=None, payload=None, origin=None, timeout=
     with urlopen(req, timeout=timeout) as response:
         raw = response.read(2_000_000)
         return json.loads(raw.decode("utf-8")) if raw else {}
+
+class SameHostRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        old = urlparse(req.full_url)
+        new = safe_url(newurl)
+        if not new or new.netloc.lower() != old.netloc.lower() or new.scheme != old.scheme:
+            raise HTTPError(req.full_url, code, "Blocked cross-origin or downgrade redirect", headers, fp)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+SOURCE_OPENER = build_opener(SameHostRedirect)
 
 def clean_error(exc):
     if isinstance(exc, HTTPError):
@@ -196,7 +206,7 @@ class ConnectorApp:
             if page_url in seen_pages: continue
             seen_pages.add(page_url)
             req = Request(page_url, headers={"User-Agent": "CINESTRX-Windows-Connector/1.0", "Accept": "text/html,*/*;q=0.5"})
-            with urlopen(req, timeout=15) as response:
+            with SOURCE_OPENER.open(req, timeout=15) as response:
                 final = safe_url(response.geturl())
                 if not final or final.netloc != root.netloc: raise RuntimeError("Source অন্য host-এ redirect করেছে; নিরাপত্তার জন্য বন্ধ করা হয়েছে।")
                 ctype = response.headers.get("Content-Type", "")
