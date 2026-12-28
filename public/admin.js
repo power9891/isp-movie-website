@@ -49,7 +49,7 @@ $("#copyConnectorKey").addEventListener("click",async()=>{
 });
 $("#startNetworkImport").addEventListener("click",async()=>{
  const btn=$("#startNetworkImport");btn.disabled=true;connectorMessage.textContent="Import job তৈরি হচ্ছে…";
- try{const d=await api("/api/admin/network-import/start",{method:"POST",body:"{}"});connectorMessage.textContent=d.already_queued?"আগের "+d.queued+"টি scan queue প্রস্তুত আছে। Windows Connector চালু থাকলে কাজ শুরু হবে।":d.queued+"টি Source-এর scan queue তৈরি হয়েছে। Windows Connector চালু থাকতে হবে।";await loadScanRuns()}
+ try{const d=await api("/api/admin/network-import/start",{method:"POST",body:"{}"});connectorMessage.textContent=d.queued+"টি নতুন Source queue হয়েছে; "+d.already_queued+"টি Source আগে থেকেই queue/running-এ আছে। Windows Connector চালু থাকলে কাজ শুরু হবে।";await loadScanRuns()}
  catch(e){connectorMessage.textContent=e.message}
  finally{btn.disabled=false}
 });
