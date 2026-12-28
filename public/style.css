@@ -828,3 +828,27 @@ body{font-family:Arial,system-ui,sans-serif}
 #movieDetail .detail-actions .download-icon{width:27px;height:27px;flex:0 0 27px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 #movieDetail .detail-actions .download-action span{font-size:14px}
 @media(max-width:600px){#movieDetail .detail-actions .download-action{min-height:52px;padding:0 16px;gap:10px}#movieDetail .detail-actions .download-icon{width:26px;height:26px;flex-basis:26px}}
+
+
+/* CINESTRX detail dialog: keep movie information clearly above the catalogue */
+#movieDetail:not([hidden]){
+  position:fixed;z-index:9999;inset:0;display:grid;place-items:center;
+  padding:clamp(8px,2.5vh,24px) 12px;
+  overflow:hidden;background:rgba(3,5,10,.88);
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)
+}
+#movieDetail .detail-shell{
+  width:min(1120px,100%);max-width:1120px;max-height:94dvh;
+  min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;
+  border:1px solid rgba(255,255,255,.16);border-radius:20px;
+  background:#08090e;box-shadow:0 28px 100px rgba(0,0,0,.72);
+  scrollbar-width:thin;scrollbar-color:#555b6b #11131a
+}
+#movieDetail .detail-hero{min-height:clamp(420px,62vh,680px)}
+#movieDetail .detail-close{position:sticky;top:12px;float:right;z-index:20;margin:12px 12px -56px 0}
+@media(max-width:600px){
+  #movieDetail:not([hidden]){padding:7px}
+  #movieDetail .detail-shell{width:100%;max-height:calc(100dvh - 14px);border-radius:16px}
+  #movieDetail .detail-hero{min-height:460px;padding-top:105px}
+  #movieDetail .detail-close{top:8px;margin:8px 8px -50px 0}
+}
