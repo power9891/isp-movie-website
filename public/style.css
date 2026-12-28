@@ -161,3 +161,19 @@ body{font-family:Arial,system-ui,sans-serif}
 @media(max-width:760px){.hero{min-height:420px;padding:48px 20px}.hero-content{max-width:100%}.detail-cinematic{min-height:78vh;padding:100px 22px 38px}.detail-copy{max-width:100%}.detail-video-shade{background:linear-gradient(90deg,#050609dc,#0506098c),linear-gradient(0deg,#08090e 0%,transparent 80%)}}
 @media(max-width:520px){.hero{min-height:390px}.hero h1{font-size:clamp(32px,9vw,42px)}.movie-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.movie h3{font-size:12px}.detail-cinematic{min-height:75vh}.detail-copy h1{font-size:34px}.detail-extra{font-size:13px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* Movie detail media actions */
+.detail-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px;align-items:center}
+.detail-actions button,.detail-actions a{appearance:none;border:0;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:10px;background:var(--accent);color:#fff;text-decoration:none;font:800 14px/1 system-ui,sans-serif;cursor:pointer;box-shadow:0 8px 24px rgba(240,24,53,.22)}
+.detail-actions .secondary,.detail-actions .download-action{background:rgba(18,19,27,.88);border:1px solid rgba(255,255,255,.24);box-shadow:none}
+.detail-actions .sound-toggle{background:rgba(8,9,14,.78);border:1px solid rgba(255,255,255,.3);box-shadow:none}
+.detail-actions button:focus-visible,.detail-actions a:focus-visible,.media-modal-close:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.media-modal{position:fixed;z-index:1000;inset:0;background:rgba(0,0,0,.96);display:grid;place-items:center;padding:clamp(8px,2vw,28px)}
+.media-modal[hidden]{display:none}
+.media-modal-shell{width:min(1200px,100%);position:relative}
+.media-modal-video{width:100%;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden;box-shadow:0 24px 90px #000}
+.media-modal-video iframe,.media-modal-video video{width:100%;height:100%;border:0;display:block;background:#000;object-fit:contain}
+.media-modal-close{position:absolute;right:0;top:-52px;width:42px;height:42px;border:1px solid #555;border-radius:50%;background:#171820;color:#fff;font-size:22px;cursor:pointer}
+.media-modal-caption{margin:12px 0 0;color:#ddd;font-weight:700}
+@media(max-width:600px){.detail-actions button,.detail-actions a{flex:1 1 calc(50% - 8px);padding:0 12px;font-size:13px}.media-modal{padding:8px}.media-modal-close{top:-48px}}
+@media(min-width:1600px){.media-modal-shell{width:min(1500px,92vw)}}
