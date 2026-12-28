@@ -820,3 +820,11 @@ body{font-family:Arial,system-ui,sans-serif}
 .dynamic-category-filters{display:contents}
 .dynamic-category-filters button{white-space:nowrap}
 @media(max-width:600px){.catalogue-filters{gap:6px}.year-filter-label{font-size:11px;padding:6px 8px}.year-filter-label select{max-width:110px}}
+
+
+/* CINESTRX direct download action */
+#movieDetail .detail-actions .download-action{grid-column:auto;display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:56px;padding:0 25px;border:1px solid rgba(255,255,255,.26);border-radius:14px;background:linear-gradient(135deg,#202532,#11151e);color:#fff;font-weight:850;letter-spacing:.01em;box-shadow:0 8px 24px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.08)}
+#movieDetail .detail-actions .download-action:hover{background:linear-gradient(135deg,#30394a,#171d29);border-color:rgba(255,255,255,.48);transform:translateY(-1px)}
+#movieDetail .detail-actions .download-icon{width:27px;height:27px;flex:0 0 27px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#movieDetail .detail-actions .download-action span{font-size:14px}
+@media(max-width:600px){#movieDetail .detail-actions .download-action{min-height:52px;padding:0 16px;gap:10px}#movieDetail .detail-actions .download-icon{width:26px;height:26px;flex-basis:26px}}
