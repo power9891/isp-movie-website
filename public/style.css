@@ -667,3 +667,22 @@ body{font-family:Arial,system-ui,sans-serif}
  .movie-grid{gap:8px}
  .movie.poster-only .poster-play{width:40px;height:40px}
 }
+
+
+/* Compact Search Movie control */
+.catalogue-search{width:176px!important;max-width:calc(100vw - 32px);height:42px!important;min-height:42px;padding:0 12px!important;gap:9px!important;border-radius:12px!important;background:linear-gradient(145deg,#191b25,#101118)!important;border:1px solid #ffffff26!important;box-shadow:0 5px 18px #0004!important}
+.catalogue-search svg{width:18px!important;height:18px!important;stroke:#ff7188!important}
+.catalogue-search input{font-size:12px!important;font-weight:800!important;letter-spacing:.02em}
+.catalogue-search input::placeholder{color:#e1e2e9!important;opacity:1}
+.catalogue-search:focus-within{width:min(260px,calc(100vw - 32px))!important;border-color:#ff526f!important;box-shadow:0 0 0 3px #f0183528,0 8px 24px #0006!important}
+.catalogue-search .search-hint{display:none!important}
+/* Animated premium play control on every poster */
+.movie.poster-only .poster-play{isolation:isolate;animation:cinemaPlayBreathe 2.5s ease-in-out infinite;will-change:transform,box-shadow}
+.movie.poster-only .poster-play:before{content:"";position:absolute;inset:-5px;border:1.5px solid rgba(255,255,255,.7);border-radius:50%;opacity:0;animation:cinemaPlayRipple 2.5s ease-out infinite;pointer-events:none}
+.movie.poster-only .poster-play:after{content:"";position:absolute;inset:5px;border:1px solid rgba(255,255,255,.25);border-radius:50%;pointer-events:none}
+.movie.poster-only .poster-play svg{position:relative;z-index:1}
+.movie.poster-only:hover .poster-play{animation-play-state:paused;transform:translate(-50%,-50%) scale(1.13)}
+@keyframes cinemaPlayBreathe{0%,100%{box-shadow:0 8px 30px #0008,inset 0 1px 0 #ffffff70,0 0 0 0 #ff315455}50%{box-shadow:0 8px 34px #0009,inset 0 1px 0 #ffffff80,0 0 0 8px #ff315400}}
+@keyframes cinemaPlayRipple{0%{transform:scale(.86);opacity:.75}80%,100%{transform:scale(1.42);opacity:0}}
+@media(max-width:760px){.catalogue-search{width:158px!important;height:40px!important;min-height:40px}.catalogue-search:focus-within{width:min(235px,calc(100vw - 28px))!important}}
+@media(prefers-reduced-motion:reduce){.movie.poster-only .poster-play,.movie.poster-only .poster-play:before{animation:none!important}}
