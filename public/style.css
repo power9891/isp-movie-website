@@ -752,3 +752,5 @@ body{font-family:Arial,system-ui,sans-serif}
  .catalogue>.section-head{align-items:flex-start;flex-wrap:wrap}
  .catalogue>.section-head .catalogue-search{margin-left:auto}
 }
+
+#hero{touch-action:pan-y}
