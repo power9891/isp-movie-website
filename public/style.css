@@ -765,3 +765,8 @@ body{font-family:Arial,system-ui,sans-serif}
 /* Request Movie should share the same neutral navigation treatment */
 .topbar .request-movie-link{background:transparent!important;color:inherit!important;border-color:transparent!important;font-weight:700!important;box-shadow:none!important}
 .topbar .request-movie-link:hover,.topbar .request-movie-link:focus-visible{background:#ffffff12!important;color:#fff!important;border-color:#ffffff22!important}
+
+
+/* Clean refresh state: keep Home icon only and hide fallback hero copy until movie data is ready. */
+.topbar #homeLink>span:not(.nav-icon){display:none!important}
+#hero:not(.has-showcase) .eyebrow,#hero:not(.has-showcase) #heroTitle,#hero:not(.has-showcase) #heroText{visibility:hidden!important}
