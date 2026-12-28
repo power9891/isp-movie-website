@@ -95,3 +95,40 @@ body[data-theme=midnight] .hero{background:linear-gradient(120deg,#142750,#080d2
 .detail-trailer,.detail-extra{padding:32px clamp(20px,6vw,70px)}.detail-section-head h2{margin:0;font-size:26px}.trailer-frame{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden}.trailer-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}.trailer-empty{padding:40px;text-align:center;color:#a6a7b1;background:#15161d;border-radius:10px}.detail-extra{border-top:1px solid #ffffff16;color:#b8bac5;line-height:1.9}
 @media(max-width:760px){.hero{min-height:590px;padding:55px 22px}.hero-art{display:none}.hero-backdrop{background-position:60% center}.detail-hero{min-height:440px;padding-top:100px}.detail-copy h1{font-size:38px}.detail-trailer{padding-top:24px}}
 @media(max-width:520px){.hero{min-height:570px}.hero h1{font-size:39px}.hero-buttons button{padding:11px 13px}.hero-dots{margin-top:16px}.detail-hero{padding-inline:22px}.detail-copy h1{font-size:34px}.detail-trailer h2{font-size:23px}}
+
+
+/* CINESTRX premium OTT polish */
+:root{--content-width:1480px}
+body{letter-spacing:-.008em}
+.topbar{position:sticky;top:0;backdrop-filter:blur(18px);box-shadow:0 8px 30px rgba(0,0,0,.18)}
+.brand{letter-spacing:.075em}
+.nav-link{border:1px solid transparent}
+.nav-link:hover,.nav-link.active{border-color:#ffffff12}
+.hero{border-bottom-color:#ffffff14}
+.hero-content{animation:contentRise .65s ease both}
+@keyframes contentRise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+.catalogue{max-width:1600px;margin:0 auto}
+.section-head{margin-bottom:22px}
+.section-head h2{letter-spacing:-.055em}
+.movie-grid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:22px}
+.movie{border-radius:14px;background:linear-gradient(150deg,#1b1d27,#101117);border-color:#ffffff12;box-shadow:0 7px 24px #0002}
+.movie:hover{border-color:#ff536955;box-shadow:0 20px 42px #0006,0 0 0 1px #ff53691a}
+.poster{background:linear-gradient(145deg,#27212b,#11131b)}
+.movie-info{padding:14px}
+.movie h3{font-size:14px;letter-spacing:-.02em}
+.movie-meta{font-size:11px}
+.movie-description{font-size:12px}
+.actions a,.pending-label{border-radius:8px}
+.catalogue-filters button{transition:background .2s,border-color .2s,transform .2s}
+.catalogue-filters button:hover{transform:translateY(-1px);border-color:#ff536988}
+.hero-buttons button{transition:transform .2s,filter .2s,box-shadow .2s}
+.hero-buttons button:hover{transform:translateY(-2px);filter:brightness(1.1);box-shadow:0 12px 28px #0007}
+.hero-dots button{cursor:pointer;transition:width .25s,opacity .25s}
+.detail-shell{animation:detailIn .28s ease both}
+@keyframes detailIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.detail-hero{background-color:#11131b}
+.trailer-frame{border:1px solid #ffffff18;box-shadow:0 18px 50px #0006}
+footer{background:linear-gradient(180deg,transparent,rgba(255,255,255,.018))}
+@media(max-width:760px){.movie-grid{gap:14px}.catalogue{padding-inline:18px}}
+@media(max-width:520px){.movie-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.movie{border-radius:11px}.movie-info{padding:10px}.actions{gap:6px}.actions a{padding:7px 9px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
