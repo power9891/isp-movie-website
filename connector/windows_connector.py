@@ -229,11 +229,17 @@ class ConnectorApp:
         files = [{"url": url, "path": urlparse(url).path} for url in sorted(seen_files)]
         if not files: raise RuntimeError("কোনো ভিডিও ফাইল পাওয়া যায়নি; folder listing বা network access পরীক্ষা করুন।")
         token_result = http_json(worker + "/api/connector/import-token", token=token, timeout=12)
-        imported = http_json(worker + "/api/network-import", "POST", payload={
-            "token": token_result["token"], "source_url": root_url, "files": files
-        }, origin=root_origin, timeout=90)
-        return {"pages_scanned": pages, "files_found": int(imported.get("files_found", len(files))),
-                "movies_created": int(imported.get("movies_created", 0)), "links_added": int(imported.get("links_added", 0))}
+        total_files = total_created = total_links = 0
+        for offset in range(0, len(files), 100):
+            batch = files[offset:offset + 100]
+            imported = http_json(worker + "/api/network-import", "POST", payload={
+                "token": token_result["token"], "source_url": root_url, "files": batch
+            }, origin=root_origin, timeout=90)
+            total_files += int(imported.get("files_found", len(batch)))
+            total_created += int(imported.get("movies_created", 0))
+            total_links += int(imported.get("links_added", 0))
+        return {"pages_scanned": pages, "files_found": total_files,
+                "movies_created": total_created, "links_added": total_links}
 
 def main():
     root = tk.Tk()
