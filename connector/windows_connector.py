@@ -161,11 +161,21 @@ class ConnectorApp:
                     continue
                 self.add_log("স্ক্যান শুরু: " + str(job.get("label", job.get("source_id"))))
                 self.set_status("স্ক্যান চলছে: " + str(job.get("label", "")))
-                stats = self.scan_job(worker, token, job)
-                http_json(worker + "/api/connector/jobs/" + job["run_id"] + "/complete", "POST", token,
-                          {"status": "success", **stats}, timeout=20)
-                self.add_log("সম্পন্ন: " + str(stats["files_found"]) + " files, " + str(stats["movies_created"]) + " নতুন মুভি।")
-                self.set_status("স্ক্যান সম্পন্ন · " + str(stats["movies_created"]) + " নতুন মুভি যোগ হয়েছে।")
+                try:
+                    stats = self.scan_job(worker, token, job)
+                    http_json(worker + "/api/connector/jobs/" + job["run_id"] + "/complete", "POST", token,
+                              {"status": "success", **stats}, timeout=20)
+                    self.add_log("সম্পন্ন: " + str(stats["files_found"]) + " files, " + str(stats["movies_created"]) + " নতুন মুভি।")
+                    self.set_status("স্ক্যান সম্পন্ন · " + str(stats["movies_created"]) + " নতুন মুভি যোগ হয়েছে।")
+                except Exception as scan_exc:
+                    scan_message = clean_error(scan_exc)
+                    try:
+                        http_json(worker + "/api/connector/jobs/" + job["run_id"] + "/complete", "POST", token,
+                                  {"status": "error", "error": scan_message}, timeout=20)
+                    except Exception:
+                        pass
+                    self.add_log("এই Source স্ক্যান হয়নি: " + scan_message)
+                    self.set_status("এই Source স্ক্যান হয়নি; পরের Source পরীক্ষা করা হবে।")
             except Exception as exc:
                 message = clean_error(exc)
                 self.add_log("সমস্যা: " + message)
