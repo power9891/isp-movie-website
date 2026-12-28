@@ -15,6 +15,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check Worker and Admin JavaScript syntax
+        run: |
+          node --check src/index.js
+          node --check src/catalog.js
+          node --check public/admin.js
       - name: Check Python syntax
         run: python -m py_compile connector/windows_connector.py
       - name: Build standalone Windows app
