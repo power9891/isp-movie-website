@@ -852,3 +852,11 @@ body{font-family:Arial,system-ui,sans-serif}
   #movieDetail .detail-hero{min-height:460px;padding-top:105px}
   #movieDetail .detail-close{top:8px;margin:8px 8px -50px 0}
 }
+
+
+/* Modal layout override — v3 */
+#movieDetail.movie-detail:not([hidden]){position:fixed!important;display:flex!important;align-items:center!important;justify-content:center!important;inset:0!important;z-index:10000!important;padding:12px!important;overflow:hidden!important;background:rgba(2,3,8,.90)!important;backdrop-filter:blur(9px)}
+#movieDetail .detail-shell{position:relative!important;width:min(1100px,100%)!important;max-width:1100px!important;height:auto!important;max-height:calc(100dvh - 24px)!important;min-height:0!important;margin:auto!important;padding:0!important;overflow:auto!important;border:1px solid #ffffff2b!important;border-radius:20px!important;background:#08090e!important;box-shadow:0 30px 100px #000c!important}
+#movieDetail .detail-hero{min-height:clamp(390px,60vh,650px)!important}
+#movieDetail .detail-close{position:sticky!important;top:10px!important;float:right!important;z-index:100!important}
+@media(max-width:600px){#movieDetail.movie-detail:not([hidden]){padding:6px!important}#movieDetail .detail-shell{max-height:calc(100dvh - 12px)!important;border-radius:15px!important}#movieDetail .detail-hero{min-height:440px!important}}
