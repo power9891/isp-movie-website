@@ -31,3 +31,26 @@ Do not apply `migrations/0002_catalog_auto_import.sql` manually if using the Wra
 
 ## Deployment
 Cloudflare is connected to the GitHub repository for Worker deployment. After pushing code, check the Worker deployment status and `/api/health`. D1 schema migrations are separate from Worker code deployment and must be applied to the remote D1 database.
+
+
+## Experimental Cloudflare Pages deployment
+
+The `pages-adaptation` branch contains a separate Pages Advanced Mode build. It bundles the existing Worker entry point into `dist/_worker.js` and copies the existing `public/` site into `dist/`. It does not change the default `main` branch or the existing Worker deployment.
+
+For the Pages project, use:
+- Production branch: `pages-adaptation`
+- Build command: `npm run pages:build`
+- Build output directory: `dist`
+- Root directory: `/` (repository root)
+- Framework preset: `None`
+
+Before treating Pages as production-ready, configure these bindings in the Pages project's Settings:
+- D1 database binding: variable name `DB`, database `isp-movie-website-db` (same existing database; do not create or migrate a new database).
+- Secret `ADMIN_PASSWORD`: use the same existing Worker secret value.
+- Optional secrets `TMDB_API_KEY`, `RESEND_API_KEY` and variable `RESEND_FROM_EMAIL`, matching the existing Worker configuration where those features are used.
+
+Pages Advanced Mode provides the `ASSETS` binding automatically. Verify public catalogue, admin login, movie requests, admin APIs, and all static admin pages before directing users to the Pages URL.
+
+Pages does not replace the existing Worker's Cron Trigger. Keep the original `isp-movie-website` Worker deployed with its existing scheduled trigger; it continues scheduled catalogue/source work against the same D1 database. Do not disable or delete the original Worker during Pages testing.
+
+This branch is experimental until a successful Cloudflare Pages build and end-to-end verification are confirmed.
