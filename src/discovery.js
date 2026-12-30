@@ -124,6 +124,22 @@ async function trailerBackfillStatus(db){
  const queueRaw=await readSetting(db,TRAILER_BACKFILL_QUEUE);let remaining=0;try{remaining=Array.isArray(JSON.parse(queueRaw||"[]"))?JSON.parse(queueRaw||"[]").length:0}catch{}
  return {...status,remaining,completed:remaining===0};
 }
+async function enqueueMissingTrailers(env){
+ const db=env.DB,raw=await readSetting(db,TRAILER_BACKFILL_QUEUE);let queue=[];
+ try{queue=JSON.parse(raw||"[]")}catch{}
+ const queued=new Set(Array.isArray(queue)?queue:[]);
+ const {results=[]}=await db.prepare("SELECT m.id FROM movies m WHERE (m.trailer_url IS NULL OR TRIM(m.trailer_url)='') AND NOT EXISTS(SELECT 1 FROM site_settings s WHERE s.key='trailer_checked_movie:'||m.id) ORDER BY m.created_at DESC LIMIT 250").all();
+ const added=results.map(x=>x.id).filter(id=>!queued.has(id));
+ if(!added.length)return trailerBackfillStatus(db);
+ queue=[...queue,...added];
+ const status=await trailerBackfillStatus(db);
+ const nextStatus={...status,total:Number(status.total||0)+added.length,completed:false};
+ await db.batch([
+  db.prepare("INSERT INTO site_settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").bind(TRAILER_BACKFILL_QUEUE,JSON.stringify(queue)),
+  db.prepare("INSERT INTO site_settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").bind(TRAILER_BACKFILL_STATUS,JSON.stringify(nextStatus))
+ ]);
+ return {...nextStatus,remaining:queue.length,added:added.length};
+}
 async function startTrailerBackfill(env){
  if(!env.TMDB_API_KEY)throw new Error("TMDB_API_KEY Secret সেট করা নেই।");
  const db=env.DB,existing=await trailerBackfillStatus(db);
@@ -156,12 +172,16 @@ async function runTrailerBackfill(env,limit=5){
   }catch{return "failed"}
  }));
  const next=queue.slice(batch.length),nextStatus={...status,processed:Number(status.processed||0)+batch.length,updated:Number(status.updated||0)+outcomes.filter(x=>x==="updated").length,not_found:Number(status.not_found||0)+outcomes.filter(x=>x==="not_found").length,failed:Number(status.failed||0)+outcomes.filter(x=>x==="failed").length,completed:next.length===0,finished_at:next.length===0?new Date().toISOString():null};
+ const markerWrites=outcomes.flatMap((outcome,index)=>outcome==="failed"?[]:[db.prepare("INSERT INTO site_settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").bind("trailer_checked_movie:"+batch[index],"1")]);
  await db.batch([
   db.prepare("UPDATE site_settings SET value=? WHERE key=?").bind(JSON.stringify(next),TRAILER_BACKFILL_QUEUE),
-  db.prepare("INSERT INTO site_settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").bind(TRAILER_BACKFILL_STATUS,JSON.stringify(nextStatus))
+  db.prepare("INSERT INTO site_settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").bind(TRAILER_BACKFILL_STATUS,JSON.stringify(nextStatus)),
+  ...markerWrites
  ]);
  return {...nextStatus,remaining:next.length};
 }
+
+export async function runScheduledTrailerAutomation(env){if(!env.TMDB_API_KEY)return {skipped:true,reason:"TMDB_API_KEY is not configured"};await enqueueMissingTrailers(env);return await runTrailerBackfill(env,5)}
 
 export async function handleMovieDiscovery(req,env,url){const db=env.DB;
 if(url.pathname==="/api/admin/trailers/backfill/status"&&req.method==="GET")return new Response(JSON.stringify({configured:!!env.TMDB_API_KEY,...await trailerBackfillStatus(db)}),{headers:{"content-type":"application/json","cache-control":"no-store"}});
