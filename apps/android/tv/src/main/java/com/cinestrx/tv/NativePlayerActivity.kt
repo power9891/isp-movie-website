@@ -37,6 +37,17 @@ class NativePlayerActivity : Activity() {
                 return
             }
     
+            // MKV network files use LibVLC for broader container and codec support.
+            val mediaPath = url.substringBefore('?').substringBefore('#')
+            if (mediaPath.endsWith(".mkv", ignoreCase = true)) {
+                startActivity(android.content.Intent(this, VlcPlayerActivity::class.java).apply {
+                    putExtra("media_url", url)
+                    putExtra("media_title", title)
+                })
+                finish()
+                return
+            }
+
             val playerView = PlayerView(this).apply {
                 useController = true
                 keepScreenOn = true
