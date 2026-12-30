@@ -43,26 +43,37 @@ export async function enrichMovieQueue(env,limit=20){
 }
 export async function runMovieDiscovery(env,force=false){
  const key=env.TMDB_API_KEY;if(!key)return {ok:false,skipped:true,reason:"TMDB_API_KEY is not configured"};
- const db=env.DB;const last=await db.prepare("SELECT value FROM site_settings WHERE key='tmdb_last_sync_at'").first();
- if(!force&&last?.value&&Date.now()-Date.parse(last.value)<20*60*60*1000)return {ok:true,skipped:true,reason:"Already synced in the last 20 hours"};
+ const db=env.DB,current=new Date().getUTCFullYear(),totalYears=current-FIRST_CATALOG_YEAR+1;
+ const read=async k=>{const r=await db.prepare("SELECT value FROM site_settings WHERE key=?").bind(k).first();return r?.value||null};
+ const write=async(k,v)=>db.prepare("INSERT INTO site_settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").bind(k,String(v)).run();
+ const progressRaw=await read("tmdb_catalog_progress");let progress={status:"running",next_year:FIRST_CATALOG_YEAR,completed_years:0,total_years:totalYears,found_total:0,queued_total:0,started_at:new Date().toISOString()};
+ try{if(progressRaw)progress={...progress,...JSON.parse(progressRaw)}}catch{}
+ if(progress.status==="complete"&&!force){const last=await read("tmdb_last_sync_at");if(last&&Date.now()-Date.parse(last)<20*60*60*1000)return {ok:true,skipped:true,reason:"Full catalogue already completed; incremental refresh is not due",progress}}
+ if(progress.status==="complete"&&force){progress={status:"running",next_year:FIRST_CATALOG_YEAR,completed_years:0,total_years:totalYears,found_total:0,queued_total:0,started_at:new Date().toISOString()}}
+ const year=Math.max(FIRST_CATALOG_YEAR,Number(progress.next_year)||FIRST_CATALOG_YEAR);
+ if(year>current){progress.status="complete";progress.completed_years=totalYears;progress.completed_at=new Date().toISOString();await write("tmdb_catalog_progress",JSON.stringify(progress));return {ok:true,complete:true,progress}}
  const genreData=await tmdb("/genre/movie/list",key),genreMap=new Map((genreData.genres||[]).map(g=>[g.id,g.name]));
- const years=discoveryYears();const groups={},candidates=new Map();
- for(const list of LISTS){const data=await tmdb("/movie/"+list,key);groups[list]=data.results||[];for(const m of groups[list])candidates.set(m.id,m)}
- for(const year of years){groups[String(year)]=[];for(let page=1;page<=DISCOVERY_PAGES_PER_YEAR;page++){const data=await tmdb("/discover/movie?sort_by=popularity.desc&primary_release_year="+year+"&vote_count.gte=50&vote_average.gte=6.5&include_adult=false&page="+page,key);for(const m of data.results||[]){groups[String(year)].push(m);candidates.set(m.id,m)}}}
- groups.classics=[];
- const classicResults=await Promise.all(PRE_1990_CLASSICS.map(async ([title,year])=>{try{const data=await tmdb("/search/movie?query="+encodeURIComponent(title)+"&year="+year,key);const exact=(data.results||[]).find(m=>Number(String(m.release_date||"").slice(0,4))===year&&(String(m.title||"").toLowerCase()===title.toLowerCase()||String(m.original_title||"").toLowerCase()===title.toLowerCase()));return exact||(data.results||[]).find(m=>Number(String(m.release_date||"").slice(0,4))===year)||null}catch{return null}}));
- for(const movie of classicResults){if(movie){groups.classics.push(movie);candidates.set(movie.id,movie)}}
- const allowedCandidates=[];for(const candidate of candidates.values()){const blocked=await db.prepare("SELECT key FROM site_settings WHERE key=? LIMIT 1").bind("deleted_movie_tmdb:"+String(candidate.id)).first();if(!blocked)allowedCandidates.push(candidate)}const basicStatements=allowedCandidates.map(m=>{const basic={...m,genres:(m.genre_ids||[]).map(x=>genreMap.get(x)).filter(Boolean)};return upsertMovie(db,basic,basic,"list")}).filter(Boolean);
- for(let i=0;i<basicStatements.length;i+=80)await db.batch(basicStatements.slice(i,i+80));
- const priorityIds=new Set();
- const take=(name,limit)=>{let n=0;for(const m of groups[name]||[]){if(priorityIds.has(m.id))continue;priorityIds.add(m.id);if(++n>=limit)break}};
- take("popular",5);take("upcoming",5);take("now_playing",4);take("top_rated",4);take("classics",PRE_1990_CLASSICS.length);for(const year of years)take(String(year),2);
- const queueStatements=[...candidates.values()].map(m=>db.prepare("INSERT INTO movie_metadata_queue(tmdb_id,priority,status,attempts) VALUES(?,?, 'queued',0) ON CONFLICT(tmdb_id) DO UPDATE SET priority=MIN(movie_metadata_queue.priority,excluded.priority),status='queued',attempts=0,last_error=NULL").bind(String(m.id),priorityIds.has(m.id)?0:1));
+ const candidates=new Map();
+ for(let page=1;page<=DISCOVERY_PAGES_PER_YEAR;page++){
+  const data=await tmdb("/discover/movie?sort_by=popularity.desc&primary_release_year="+year+"&vote_count.gte=20&vote_average.gte=6.0&include_adult=false&page="+page,key);
+  for(const m of data.results||[])candidates.set(m.id,m);
+ }
+ const allowed=[];for(const m of candidates.values()){const blocked=await db.prepare("SELECT key FROM site_settings WHERE key=? LIMIT 1").bind("deleted_movie_tmdb:"+String(m.id)).first();if(!blocked)allowed.push(m)}
+ const statements=allowed.map(m=>{const basic={...m,genres:(m.genre_ids||[]).map(x=>genreMap.get(x)).filter(Boolean)};return upsertMovie(db,basic,basic,"yearly-discovery")}).filter(Boolean);
+ for(let i=0;i<statements.length;i+=80)await db.batch(statements.slice(i,i+80));
+ const priority=[...candidates.values()].slice(0,Math.min(12,candidates.size)).map(m=>String(m.id));
+ const q=candidates.size?candidates:[];
+ const queueStatements=[...q.values()].map((m,i)=>db.prepare("INSERT INTO movie_metadata_queue(tmdb_id,priority,status,attempts) VALUES(?,?, 'queued',0) ON CONFLICT(tmdb_id) DO UPDATE SET priority=MIN(movie_metadata_queue.priority,excluded.priority),status=CASE WHEN movie_metadata_queue.status='done' THEN 'done' ELSE 'queued' END").bind(String(m.id),priority.includes(String(m.id))?0:1));
  for(let i=0;i<queueStatements.length;i+=80)await db.batch(queueStatements.slice(i,i+80));
+ progress={...progress,status:"running",current_year:year,next_year:year+1,completed_years:year-FIRST_CATALOG_YEAR+1,total_years:totalYears,last_batch_found:candidates.size,found_total:Number(progress.found_total||0)+candidates.size,queued_total:Number(progress.queued_total||0)+queueStatements.length,last_batch_at:new Date().toISOString()};
+ if(year>=current){progress.status="complete";progress.completed_at=new Date().toISOString()}
  const stamp=new Date().toISOString();
- await db.prepare("INSERT INTO site_settings(key,value) VALUES('tmdb_last_sync_at',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").bind(stamp).run();
- await db.prepare("INSERT INTO site_settings(key,value) VALUES('tmdb_last_sync_summary',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").bind(JSON.stringify({synced:candidates.size,queued:candidates.size,at:stamp})).run();
- return {ok:true,synced:candidates.size,queued:candidates.size,total:candidates.size,years:{from:FIRST_CATALOG_YEAR,to:new Date().getUTCFullYear()},historical_pages_per_year:DISCOVERY_PAGES_PER_YEAR,pre_1990_classics_found:groups.classics.length,at:stamp};
+ await db.batch([
+  db.prepare("INSERT INTO site_settings(key,value) VALUES('tmdb_last_sync_at',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").bind(stamp),
+  db.prepare("INSERT INTO site_settings(key,value) VALUES('tmdb_last_sync_summary',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").bind(JSON.stringify({synced:progress.found_total,queued:progress.queued_total,at:stamp,years_completed:progress.completed_years,total_years:totalYears})),
+  db.prepare("INSERT INTO site_settings(key,value) VALUES('tmdb_catalog_progress',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").bind(JSON.stringify(progress))
+ ]);
+ return {ok:true,complete:progress.status==="complete",year,found:candidates.size,queued:queueStatements.length,progress};
 }
 
 
