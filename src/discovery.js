@@ -205,7 +205,7 @@ async function enqueueMissingTrailers(env){
   await writeSetting(db,"cinextrx_trailer_queue_scope_v2","1");
  }
  const queued=new Set(Array.isArray(queue)?queue:[]);
- const {results=[]}=await db.prepare("SELECT m.id FROM movies m WHERE NOT EXISTS(SELECT 1 FROM site_settings s WHERE s.key='trailer_checked_movie:'||m.id AND CAST(s.value AS INTEGER) > CAST(strftime('%s','now') AS INTEGER)*1000-7*86400000) ORDER BY CASE WHEN m.trailer_url IS NULL OR TRIM(m.trailer_url)='' THEN 0 ELSE 1 END,COALESCE(m.popularity,0) DESC,m.created_at ASC LIMIT 250").all();
+ const {results=[]}=await db.prepare("SELECT m.id FROM movies m WHERE NOT EXISTS(SELECT 1 FROM site_settings s WHERE s.key='trailer_checked_movie:'||m.id AND CAST(s.value AS INTEGER) > CAST(strftime('%s','now') AS INTEGER)*1000-7*86400000) ORDER BY CASE WHEN m.trailer_url IS NULL OR TRIM(m.trailer_url)='' THEN 0 ELSE 1 END,COALESCE(m.popularity,0) DESC,m.created_at ASC LIMIT 10").all();
  const added=results.map(x=>x.id).filter(id=>!queued.has(id));
  if(!added.length)return trailerBackfillStatus(db);
  queue=[...queue,...added];
