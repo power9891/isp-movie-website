@@ -52,7 +52,7 @@ export async function runMovieDiscovery(env,force=false){
  if(progress.status==="complete"&&force){progress={status:"running",next_year:FIRST_CATALOG_YEAR,completed_years:0,total_years:totalYears,found_total:0,queued_total:0,started_at:new Date().toISOString()}}
  const year=Math.max(FIRST_CATALOG_YEAR,Number(progress.next_year)||FIRST_CATALOG_YEAR);
  if(year>current){progress.status="complete";progress.completed_years=totalYears;progress.completed_at=new Date().toISOString();await write("tmdb_catalog_progress",JSON.stringify(progress));return {ok:true,complete:true,progress}}
- const genreData=await tmdb("/genre/movie/list",key),genreMap=new Map((genreData.genres||[]).map(g=>[g.id,g.name]));\n // Retire historical catalogue-enrichment jobs: new imports are limited to recent releases and upcoming titles.\n await db.prepare("UPDATE movie_metadata_queue SET status='skipped' WHERE status='queued' AND tmdb_id IN (SELECT tmdb_id FROM movies WHERE release_date IS NOT NULL AND release_date < date('now','-14 days'))").run();
+ const genreData=await tmdb("/genre/movie/list",key),genreMap=new Map((genreData.genres||[]).map(g=>[g.id,g.name]));\n // Retire historical catalogue-enrichment jobs: new imports are limited to recent releases and upcoming titles.\n await db.prepare("DELETE FROM movie_metadata_queue WHERE status='queued' AND tmdb_id IN (SELECT tmdb_id FROM movies WHERE release_date IS NOT NULL AND release_date < date('now','-14 days'))").run();
  const candidates=new Map();
  for(let page=1;page<=DISCOVERY_PAGES_PER_YEAR;page++){
   const data=await tmdb("/discover/movie?sort_by=popularity.desc&primary_release_year="+year+"&vote_count.gte=20&vote_average.gte=6.0&include_adult=false&page="+page,key);
