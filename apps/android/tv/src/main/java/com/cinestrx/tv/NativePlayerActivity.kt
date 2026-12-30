@@ -23,68 +23,76 @@ class NativePlayerActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        window.statusBarColor = Color.BLACK
-        window.navigationBarColor = Color.BLACK
-        window.decorView.setBackgroundColor(Color.BLACK)
-
-        val url = intent.getStringExtra("media_url").orEmpty()
-        val title = intent.getStringExtra("media_title").orEmpty()
-        if (!(url.startsWith("http://") || url.startsWith("https://"))) {
-            Toast.makeText(this, "ভিডিও URL সঠিক নয়", Toast.LENGTH_LONG).show()
+        try {
+            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            window.statusBarColor = Color.BLACK
+            window.navigationBarColor = Color.BLACK
+            window.decorView.setBackgroundColor(Color.BLACK)
+    
+            val url = intent.getStringExtra("media_url").orEmpty()
+            val title = intent.getStringExtra("media_title").orEmpty()
+            if (!(url.startsWith("http://") || url.startsWith("https://"))) {
+                Toast.makeText(this, "ভিডিও URL সঠিক নয়", Toast.LENGTH_LONG).show()
+                finish()
+                return
+            }
+    
+            val playerView = PlayerView(this).apply {
+                useController = true
+                keepScreenOn = true
+                setBackgroundColor(Color.BLACK)
+                setShutterBackgroundColor(Color.BLACK)
+            }
+            setContentView(playerView)
+    
+            // Keep the fullscreen action inside Media3's controller so it hides
+            // and reappears together with the normal playback controls.
+            val bottomBar = playerView.findViewById<LinearLayout>(androidx.media3.ui.R.id.exo_bottom_bar)
+            fullscreenButton = Button(this).apply {
+                text = "⛶"
+                isAllCaps = false
+                textSize = 25f
+                minWidth = 0
+                minimumWidth = 0
+                setTextColor(Color.WHITE)
+                setBackgroundColor(Color.TRANSPARENT)
+                setPadding(12, 0, 12, 0)
+                contentDescription = "Enter full screen"
+                isFocusable = true
+                isFocusableInTouchMode = true
+                setOnClickListener { toggleFullscreen() }
+            }
+            bottomBar?.addView(fullscreenButton, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            ))
+    
+            player = ExoPlayer.Builder(this)
+                .setSeekBackIncrementMs(10_000)
+                .setSeekForwardIncrementMs(10_000)
+                .build().also { exo ->
+                playerView.player = exo
+                exo.addListener(object : Player.Listener {
+                    override fun onPlayerError(error: PlaybackException) {
+                        Toast.makeText(
+                            this@NativePlayerActivity,
+                            "এই MKV ফাইলের codec সমর্থিত নয় অথবা Media Server থেকে ভিডিও পাওয়া যাচ্ছে না।",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                })
+                exo.setMediaItem(MediaItem.fromUri(url).buildUpon().setMediaMetadata(
+                    androidx.media3.common.MediaMetadata.Builder().setTitle(title).build()
+                ).build())
+                exo.prepare()
+                exo.playWhenReady = true
+            }
+        } catch (error: Exception) {
+            android.util.Log.e("CINESTRXPlayer", "Native player initialization failed", error)
+            player?.release()
+            player = null
+            Toast.makeText(this, "ভিডিও Player চালু করা যায়নি। আবার চেষ্টা করুন।", Toast.LENGTH_LONG).show()
             finish()
-            return
-        }
-
-        val playerView = PlayerView(this).apply {
-            useController = true
-            keepScreenOn = true
-            setBackgroundColor(Color.BLACK)
-            setShutterBackgroundColor(Color.BLACK)
-        }
-        setContentView(playerView)
-
-        // Keep the fullscreen action inside Media3's controller so it hides
-        // and reappears together with the normal playback controls.
-        val bottomBar = playerView.findViewById<LinearLayout>(androidx.media3.ui.R.id.exo_bottom_bar)
-        fullscreenButton = Button(this).apply {
-            text = "⛶"
-            isAllCaps = false
-            textSize = 25f
-            minWidth = 0
-            minimumWidth = 0
-            setTextColor(Color.WHITE)
-            setBackgroundColor(Color.TRANSPARENT)
-            setPadding(12, 0, 12, 0)
-            contentDescription = "Enter full screen"
-            isFocusable = true
-            isFocusableInTouchMode = true
-            setOnClickListener { toggleFullscreen() }
-        }
-        bottomBar?.addView(fullscreenButton, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.WRAP_CONTENT,
-            ViewGroup.LayoutParams.MATCH_PARENT
-        ))
-
-        player = ExoPlayer.Builder(this)
-            .setSeekBackIncrementMs(10_000)
-            .setSeekForwardIncrementMs(10_000)
-            .build().also { exo ->
-            playerView.player = exo
-            exo.addListener(object : Player.Listener {
-                override fun onPlayerError(error: PlaybackException) {
-                    Toast.makeText(
-                        this@NativePlayerActivity,
-                        "এই MKV ফাইলের codec সমর্থিত নয় অথবা Media Server থেকে ভিডিও পাওয়া যাচ্ছে না।",
-                        Toast.LENGTH_LONG
-                    ).show()
-                }
-            })
-            exo.setMediaItem(MediaItem.fromUri(url).buildUpon().setMediaMetadata(
-                androidx.media3.common.MediaMetadata.Builder().setTitle(title).build()
-            ).build())
-            exo.prepare()
-            exo.playWhenReady = true
         }
     }
 
