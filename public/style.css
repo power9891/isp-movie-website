@@ -970,3 +970,6 @@ body{font-family:Arial,system-ui,sans-serif}
 .site-footer .footer-owner,.site-footer .footer-credit{display:block;text-align:center;overflow-wrap:anywhere}
 @media(max-width:600px){.site-footer{margin-top:30px;padding:25px 22px 20px}.site-footer .footer-inner{gap:12px}.site-footer .footer-brand{font-size:18px}.site-footer .footer-tagline{font-size:11px}.site-footer .footer-description{font-size:9px;letter-spacing:.14em}.site-footer .footer-about{font-size:11px;line-height:1.75}.site-footer .footer-notice{font-size:10px;line-height:1.7}.site-footer .footer-bottom{gap:8px}.site-footer .footer-owner,.site-footer .footer-credit{font-size:9px}}
 @media(min-width:1000px){.site-footer{padding-top:30px;padding-bottom:24px}.site-footer .footer-inner{gap:12px}.site-footer .footer-about{font-size:12px;line-height:1.8}.site-footer .footer-notice{font-size:10px;line-height:1.7}}
+
+/* YouTube playback inside the existing CINESTRX cinema player shell. */
+.youtube-video-stage{position:relative;width:100%;aspect-ratio:16/9;background:#000;overflow:hidden}.youtube-video-stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
