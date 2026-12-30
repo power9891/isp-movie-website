@@ -885,3 +885,23 @@ body{font-family:Arial,system-ui,sans-serif}
 /* Direct download control inside the cinema player */
 .cinema-control-row .player-download{display:grid;place-items:center;min-width:44px;min-height:44px;padding:0 10px;border:1px solid #ffffff35;border-radius:10px;background:#20212b;color:#fff;text-decoration:none;font:700 24px/1 system-ui;cursor:pointer}
 .cinema-control-row .player-download:hover,.cinema-control-row .player-download:focus-visible{background:#393b49;border-color:#ff5369}
+
+
+/* CINESTRX catalogue pagination — compact numbered pages. */
+.catalogue-pagination{width:min(100%,920px);margin:30px auto 10px;padding:17px 18px;border:1px solid rgba(255,255,255,.12);border-radius:18px;background:linear-gradient(145deg,rgba(24,28,40,.96),rgba(12,15,23,.96));box-shadow:0 14px 38px rgba(0,0,0,.24)}
+.catalogue-pagination[hidden]{display:none}
+.pagination-summary{display:flex;justify-content:space-between;gap:12px;margin-bottom:13px;color:#aeb8ca;font-size:12px}
+.pagination-summary b{color:#fff;font-weight:900}
+.pagination-controls{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:7px}
+.pagination-controls button{display:grid;place-items:center;min-width:39px;height:39px;padding:0 10px;border:1px solid #343b4d;border-radius:11px;background:linear-gradient(145deg,#242b3a,#151a25);color:#e8edf7;font:800 13px Manrope,system-ui,sans-serif;cursor:pointer;transition:background .18s,border-color .18s,transform .18s}
+.pagination-controls button:hover:not(:disabled){border-color:#ff536e;background:#34202c;transform:translateY(-1px)}
+.pagination-controls button.active{border-color:#ff536e;background:linear-gradient(135deg,#ff536e,#d92749);color:#fff;box-shadow:0 5px 16px #ff405d35}
+.pagination-controls button:disabled{opacity:.3;cursor:not-allowed}
+.pagination-controls .page-arrow{font-size:22px;line-height:1}
+.page-ellipsis{padding:0 3px;color:#78849a;font-weight:800}
+@media(max-width:480px){.catalogue-pagination{margin-top:22px;padding:13px 9px;border-radius:14px}.pagination-summary{font-size:10px}.pagination-controls{gap:5px}.pagination-controls button{min-width:34px;height:36px;padding:0 7px;border-radius:9px;font-size:12px}}
+/* Release date is a distinct, bold fact in every movie detail panel. */
+#movieDetail .detail-release-date{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:13px 0 17px;padding:11px 14px;width:fit-content;max-width:100%;border:1px solid rgba(255,83,110,.48);border-radius:12px;background:linear-gradient(110deg,rgba(255,64,93,.18),rgba(255,255,255,.045));box-shadow:0 7px 22px rgba(0,0,0,.2)}
+#movieDetail .detail-release-date span{color:#ff9aaa;font-size:10px;font-weight:900;letter-spacing:.14em}
+#movieDetail .detail-release-date strong{color:#fff;font-size:15px;font-weight:900;letter-spacing:.01em}
+@media(max-width:600px){#movieDetail .detail-release-date{gap:7px;margin:10px 0 14px;padding:10px 12px}#movieDetail .detail-release-date strong{font-size:14px}}
