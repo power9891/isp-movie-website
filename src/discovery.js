@@ -2,7 +2,7 @@ const API="https://api.themoviedb.org/3";
 const IMAGE="https://image.tmdb.org/t/p/w500";
 const LISTS=["popular","upcoming","now_playing","top_rated"];
 const FIRST_CATALOG_YEAR=1990;
-const DISCOVERY_PAGES_PER_YEAR=2;
+const DISCOVERY_PAGES_PER_YEAR=5;
 // Curated pre-1990 classics: search TMDB by title and release year so these
 // landmark films remain discoverable even when they fall outside yearly pages.
 const PRE_1990_CLASSICS=[
