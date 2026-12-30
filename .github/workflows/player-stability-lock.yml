@@ -1,0 +1,33 @@
+name: CINESTRX Player Stability Lock
+
+on:
+  pull_request:
+    branches: [pages-adaptation]
+    paths:
+      - "apps/android/**"
+      - "public/app.js"
+      - "public/index.html"
+      - ".github/workflows/android-apps.yml"
+
+jobs:
+  require-explicit-lock-update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Require stability-lock review for playback changes
+        shell: bash
+        run: |
+          git fetch origin pages-adaptation
+          changed="$(git diff --name-only origin/pages-adaptation...HEAD)"
+          protected="$(printf '%s\n' "$changed" | grep -E '^(apps/android/|public/app\.js$|public/index\.html$|\.github/workflows/android-apps\.yml$)' || true)"
+          if [ -n "$protected" ]; then
+            if ! printf '%s\n' "$changed" | grep -Fxq 'PLAYER_STABILITY_LOCK.md'; then
+              echo "::error::Playback/build files are locked. An explicitly approved change must update PLAYER_STABILITY_LOCK.md in the same PR."
+              exit 1
+            fi
+            echo "Protected playback/build paths changed with an explicit stability-lock document update."
+          else
+            echo "No protected playback/build paths changed."
+          fi
