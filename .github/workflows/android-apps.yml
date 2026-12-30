@@ -1,0 +1,40 @@
+name: Build CINESTRX Android Apps
+on:
+  push:
+    branches: [pages-adaptation]
+    paths:
+      - "apps/android/**"
+      - ".github/workflows/android-apps.yml"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - name: Build mobile and Android TV APKs
+        run: |
+          gradle -p apps/android :mobile:assembleDebug :tv:assembleDebug
+          mkdir -p release-apks
+          cp apps/android/mobile/build/outputs/apk/debug/mobile-debug.apk release-apks/CINESTRX-Mobile.apk
+          cp apps/android/tv/build/outputs/apk/debug/tv-debug.apk release-apks/CINESTRX-Android-TV.apk
+      - name: Publish APK downloads
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest-apps
+          name: CINESTRX Apps - Latest
+          body: |
+            Direct-install APK builds for Android mobile and Android/Google TV.
+            For Samsung Tizen and LG webOS, use the TV browser at https://cinestrx.pages.dev.
+          files: release-apks/*.apk
+          overwrite_files: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
