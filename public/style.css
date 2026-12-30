@@ -881,3 +881,7 @@ body{font-family:Arial,system-ui,sans-serif}
  .topbar nav{gap:5px!important}
  .topbar nav .nav-link{font-size:9px!important;padding-inline:2px!important;gap:4px!important}
 }
+
+/* Direct download control inside the cinema player */
+.cinema-control-row .player-download{display:grid;place-items:center;min-width:44px;min-height:44px;padding:0 10px;border:1px solid #ffffff35;border-radius:10px;background:#20212b;color:#fff;text-decoration:none;font:700 24px/1 system-ui;cursor:pointer}
+.cinema-control-row .player-download:hover,.cinema-control-row .player-download:focus-visible{background:#393b49;border-color:#ff5369}
