@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/style.css?v=responsive-pagination-20261230">
+  <link rel="stylesheet" href="/style.css?v=footer-polish-20261230">
 </head>
 <body>
   <header class="topbar">
@@ -54,8 +54,8 @@
     </section>
   </main>
   <section id="movieDetail" class="movie-detail" hidden aria-live="polite"></section><section id="playbackHelp" class="media-modal" hidden aria-label="ভিডিও প্লে সহায়তা"><div class="media-modal-shell playback-help-panel"><button class="media-modal-close" type="button" id="playbackHelpClose" aria-label="Close">✕</button><h2>ভিডিও প্লে না হলে কী করবেন?</h2><p>প্রথমে পেজটি রিফ্রেশ করে আবার Play Movie চাপুন। ভিডিও না চললে নিচের পরামর্শগুলো অনুসরণ করুন।</p><h3>মোবাইল</h3><ul><li><b>Android:</b> Google Chrome-এর সর্বশেষ সংস্করণ ব্যবহার করুন। Chrome-এ না চললে Firefox দিয়ে চেষ্টা করুন।</li><li><b>iPhone/iPad:</b> Safari-এর সর্বশেষ সংস্করণ ব্যবহার করুন।</li></ul><h3>কম্পিউটার / ল্যাপটপ</h3><ul><li>Google Chrome অথবা Microsoft Edge-এর সর্বশেষ সংস্করণ ব্যবহার করুন। Firefox-ও চেষ্টা করতে পারেন।</li></ul><h3>Smart TV</h3><ul><li>TV-র নিজস্ব Browser আপডেট করে চেষ্টা করুন। Android/Google TV হলে Chrome সমর্থিত থাকলে Chrome ব্যবহার করুন। সব TV browser সব ভিডিও ফরম্যাট চালাতে পারে না।</li></ul><div class="playback-help-note"><b>গুরুত্বপূর্ণ:</b> কিছু MKV/AVI ফাইল ব্রাউজারে নাও চলতে পারে। MP4 (H.264 video + AAC audio) সাধারণত বেশি compatible। ভিডিও সার্ভার বা নেটওয়ার্কে প্রবেশাধিকার না থাকলেও প্লে হবে না।</div><p>তারপরও সমস্যা হলে অন্য ব্রাউজারে চেষ্টা করুন অথবা CINESTRX সাপোর্টে জানান।</p></div></section><section id="trailerModal" class="media-modal" hidden aria-label="Watch trailer"></section><section id="moviePlayerModal" class="media-modal" hidden aria-label="Play movie"></section>
-  <footer><span class="footer-brand">CINESTRX</span><span id="footerText">ভিডিও ফাইল সরাসরি ISP মুভি সার্ভার থেকে সরবরাহ করা হয়।</span><span class="footer-credit">Developed &amp; Managed by Bijoy</span></footer>
-  <script src="/app.js?v=hide-download-20261230"></script>
+  <footer class="site-footer"><div class="footer-inner"><div class="footer-brand-block"><span class="footer-brand">CINESTRX</span><span class="footer-tagline">Your Gateway to Great Movies</span></div><div class="footer-links" aria-label="CINESTRX features"><span>Movies</span><i>•</i><span>Trailers</span><i>•</i><span>Entertainment</span></div><div class="footer-credit">A Better Movie Experience</div></div></footer>
+  <script src="/app.js?v=footer-pagination-20261230"></script>
 
 <script>
 /* Independent catalogue recovery: works even if app.js fails before start(). */
@@ -112,12 +112,12 @@
         const pageWindow=window.innerWidth<=480?4:window.innerWidth<=900?5:window.innerWidth<=1600?7:9;
         let first=Math.max(1,currentRecoveryPage-Math.floor((pageWindow-1)/2)),last=Math.min(totalPages,first+pageWindow-1);first=Math.max(1,last-pageWindow+1);
         const pages=[];if(first>1){pages.push(1);if(first>2)pages.push('…')}for(let n=first;n<=last;n++)pages.push(n);if(last<totalPages){if(last<totalPages-1)pages.push('…');pages.push(totalPages)}
-        pager.innerHTML='<div class="pagination-summary"><span>মোট <b>'+releasedMovies.length+'</b>টি মুভি</span><span>'+(startIndex+1)+'–'+Math.min(startIndex+pageSize,releasedMovies.length)+' দেখানো হচ্ছে</span></div><div class="pagination-controls"><button type="button" class="page-arrow" data-page="'+Math.max(1,currentRecoveryPage-1)+'" '+(currentRecoveryPage===1?'disabled':'')+' aria-label="Previous page">‹</button>'+pages.map(n=>n==='…'?'<span class="page-ellipsis" aria-hidden="true">…</span>':'<button type="button" class="page-number'+(n===currentRecoveryPage?' active':'')+'" data-page="'+n+'" aria-label="Page '+n+'" aria-current="'+(n===currentRecoveryPage?'page':'false')+'">'+n+'</button>').join('')+'<button type="button" class="page-arrow" data-page="'+Math.min(totalPages,currentRecoveryPage+1)+'" '+(currentRecoveryPage===totalPages?'disabled':'')+' aria-label="Next page">›</button></div>';
+        pager.innerHTML='<div class="pagination-summary"><span>Showing '+(startIndex+1)+'–'+Math.min(startIndex+pageSize,releasedMovies.length)+'</span></div><div class="pagination-controls"><button type="button" class="page-arrow" data-page="'+Math.max(1,currentRecoveryPage-1)+'" '+(currentRecoveryPage===1?'disabled':'')+' aria-label="Previous page">‹</button>'+pages.map(n=>n==='…'?'<span class="page-ellipsis" aria-hidden="true">…</span>':'<button type="button" class="page-number'+(n===currentRecoveryPage?' active':'')+'" data-page="'+n+'" aria-label="Page '+n+'" aria-current="'+(n===currentRecoveryPage?'page':'false')+'">'+n+'</button>').join('')+'<button type="button" class="page-arrow" data-page="'+Math.min(totalPages,currentRecoveryPage+1)+'" '+(currentRecoveryPage===totalPages?'disabled':'')+' aria-label="Next page">›</button></div>';
         pager.hidden=totalPages<=1;
       }
       grid.after(pager);
       pager.addEventListener('click',function(event){const button=event.target.closest('[data-page]');if(!button||button.disabled)return;renderRecoveryPage(Number(button.dataset.page));pager.scrollIntoView({behavior:'smooth',block:'nearest'})});
-      const heading=document.createElement('p');heading.className='muted';heading.textContent=releasedMovies.length+'টি মুভি';grid.before(heading);
+      
       if(!releasedMovies.length){grid.textContent='এখনো কোনো রিলিজ হওয়া মুভি পাওয়া যায়নি।';pager.hidden=true;}else renderRecoveryPage(1);
       console.warn('CINESTRX recovery renderer used; primary app.js did not replace loading placeholder.');
     }catch(error){grid.textContent='মুভি লোড করা যায়নি: '+error.message;console.error('Catalogue recovery failed',error)}
