@@ -79,3 +79,10 @@ header nav{align-items:center}
 header nav a[href="/all-movies.html"]{background:linear-gradient(135deg,#ff536e22,#ff536e0a);border-color:#ff536e66;color:#ffdce3}
 @media(min-width:900px){#settingsBox>.panel,#settingsBox>.discoveryManager,#settingsBox>.sourceManager,#settingsBox>.movieRequestManager{padding:26px 28px}}
 @media(max-width:650px){header nav{display:grid!important;grid-template-columns:1fr 1fr;gap:8px!important}header nav a{min-width:0}header nav a:last-child{grid-column:1/-1}}
+
+
+/* Fix compact admin login password field and visibility toggle. */
+#loginForm .passwordWrap{display:flex;align-items:center;gap:8px;width:100%}
+#loginForm .passwordWrap input{flex:1 1 auto;width:0;min-width:0;height:48px}
+#loginForm .passwordWrap #togglePassword{flex:0 0 48px;width:48px;height:48px;display:grid;place-items:center;padding:0;margin:0;font-size:18px;line-height:1}
+#loginForm>button[type="submit"]{width:100%;margin-top:16px}
