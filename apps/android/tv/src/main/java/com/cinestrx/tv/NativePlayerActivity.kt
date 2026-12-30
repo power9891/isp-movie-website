@@ -66,9 +66,10 @@ class NativePlayerActivity : Activity() {
             ViewGroup.LayoutParams.MATCH_PARENT
         ))
 
-        player = ExoPlayer.Builder(this).build().also { exo ->
-            exo.setSeekBackIncrementMs(10_000)
-            exo.setSeekForwardIncrementMs(10_000)
+        player = ExoPlayer.Builder(this)
+            .setSeekBackIncrementMs(10_000)
+            .setSeekForwardIncrementMs(10_000)
+            .build().also { exo ->
             playerView.player = exo
             exo.addListener(object : Player.Listener {
                 override fun onPlayerError(error: PlaybackException) {
