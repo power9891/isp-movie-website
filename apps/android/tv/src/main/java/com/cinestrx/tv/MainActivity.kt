@@ -26,7 +26,7 @@ class MainActivity : Activity() {
         web.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
-            mediaPlaybackRequiresUserGesture = true
+            mediaPlaybackRequiresUserGesture = false
             mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
             allowFileAccess = false
             useWideViewPort = true
@@ -59,10 +59,15 @@ class MainActivity : Activity() {
     class NativeMediaBridge(private val activity: Activity) {
         @JavascriptInterface fun playMovie(url: String, title: String) {
             activity.runOnUiThread {
-                activity.startActivity(Intent(activity, NativePlayerActivity::class.java).apply {
-                    putExtra("media_url", url)
-                    putExtra("media_title", title)
-                })
+                try {
+                    activity.startActivity(Intent(activity, NativePlayerActivity::class.java).apply {
+                        putExtra("media_url", url)
+                        putExtra("media_title", title)
+                    })
+                } catch (error: Exception) {
+                    android.util.Log.e("CINESTRXPlayer", "Could not launch native player", error)
+                    android.widget.Toast.makeText(activity, "ভিডিও Player খোলা যায়নি। আবার চেষ্টা করুন।", android.widget.Toast.LENGTH_LONG).show()
+                }
             }
         }
     }
