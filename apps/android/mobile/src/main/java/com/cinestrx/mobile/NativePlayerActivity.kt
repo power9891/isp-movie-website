@@ -4,11 +4,11 @@ import android.app.Activity
 import android.content.pm.ActivityInfo
 import android.graphics.Color
 import android.os.Bundle
-import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.Button
-import android.widget.FrameLayout
+import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
@@ -42,34 +42,33 @@ class NativePlayerActivity : Activity() {
             setBackgroundColor(Color.BLACK)
             setShutterBackgroundColor(Color.BLACK)
         }
-        val root = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
-        root.addView(playerView, FrameLayout.LayoutParams(
-            FrameLayout.LayoutParams.MATCH_PARENT,
-            FrameLayout.LayoutParams.MATCH_PARENT
+        setContentView(playerView)
+
+        // Keep the fullscreen action inside Media3's controller so it hides
+        // and reappears together with the normal playback controls.
+        val bottomBar = playerView.findViewById<LinearLayout>(androidx.media3.ui.R.id.exo_bottom_bar)
+        fullscreenButton = Button(this).apply {
+            text = "⛶"
+            isAllCaps = false
+            textSize = 25f
+            minWidth = 0
+            minimumWidth = 0
+            setTextColor(Color.WHITE)
+            setBackgroundColor(Color.TRANSPARENT)
+            setPadding(12, 0, 12, 0)
+            contentDescription = "Enter full screen"
+            isFocusable = true
+            isFocusableInTouchMode = true
+            setOnClickListener { toggleFullscreen() }
+        }
+        bottomBar?.addView(fullscreenButton, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            ViewGroup.LayoutParams.MATCH_PARENT
         ))
 
-        fullscreenButton = Button(this).apply {
-            text = "⛶ Full Screen"
-            isAllCaps = false
-            setTextColor(Color.WHITE)
-            textSize = 13f
-            setBackgroundColor(Color.rgb(38, 38, 38))
-            setPadding(18, 4, 18, 4)
-            setOnClickListener { toggleFullscreen() }
-            contentDescription = "Toggle full screen"
-        }
-        val buttonParams = FrameLayout.LayoutParams(
-            FrameLayout.LayoutParams.WRAP_CONTENT,
-            FrameLayout.LayoutParams.WRAP_CONTENT,
-            Gravity.TOP or Gravity.END
-        ).apply {
-            topMargin = (12 * resources.displayMetrics.density).toInt()
-            marginEnd = (12 * resources.displayMetrics.density).toInt()
-        }
-        root.addView(fullscreenButton, buttonParams)
-        setContentView(root)
-
         player = ExoPlayer.Builder(this).build().also { exo ->
+            exo.setSeekBackIncrementMs(10_000)
+            exo.setSeekForwardIncrementMs(10_000)
             playerView.player = exo
             exo.addListener(object : Player.Listener {
                 override fun onPlayerError(error: PlaybackException) {
@@ -100,11 +99,11 @@ class NativePlayerActivity : Activity() {
                 View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
                 View.SYSTEM_UI_FLAG_LAYOUT_STABLE
             )
-            fullscreenButton.text = "✕ Exit Full Screen"
+            fullscreenButton.contentDescription = "Exit full screen"
         } else {
             window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LAYOUT_STABLE
             requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-            fullscreenButton.text = "⛶ Full Screen"
+            fullscreenButton.contentDescription = "Enter full screen"
         }
     }
 
