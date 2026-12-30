@@ -3,7 +3,7 @@
   "name": "isp-movie-website",
   "main": "src/index.js",
   "compatibility_date": "2026-12-27",
-  "triggers": { "crons": ["*/15 * * * *"] },
+  "triggers": { "crons": ["0 3 * * *"] },
   "assets": {
     "directory": "./public",
     "binding": "ASSETS"

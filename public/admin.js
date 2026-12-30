@@ -84,7 +84,7 @@ const trailerBackfillStatus=$("#trailerBackfillStatus"),runTrailerBackfillButton
 function showTrailerBackfillStatus(d){
  if(!trailerBackfillStatus)return;
  if(!d.configured){trailerBackfillStatus.textContent="TMDB API Key পাওয়া যায়নি। Cloudflare Worker Secret TMDB_API_KEY পরীক্ষা করুন।";return}
- trailerBackfillStatus.textContent="মোট "+Number(d.total||0)+" · পরীক্ষা হয়েছে "+Number(d.processed||0)+" · Trailer আপডেট "+Number(d.updated||0)+" · পাওয়া যায়নি "+Number(d.not_found||0)+" · ত্রুটি "+Number(d.failed||0)+" · বাকি "+Number(d.remaining||0)+(d.completed?" · সম্পন্ন":"");
+ trailerBackfillStatus.textContent="মোট "+Number(d.total||0)+" · পরীক্ষা হয়েছে "+Number(d.processed||0)+" · নতুন/বিকল্প Trailer "+Number(d.updated||0)+" · ঠিক আছে "+Number(d.valid||0)+" · পাওয়া যায়নি "+Number(d.not_found||0)+" · ত্রুটি "+Number(d.failed||0)+" · বাকি "+Number(d.remaining||0)+(d.completed?" · এই ব্যাচ সম্পন্ন":" · স্বয়ংক্রিয় পরীক্ষা চলবে");
 }
 async function refreshTrailerBackfillStatus(){if(!trailerBackfillStatus)return;try{showTrailerBackfillStatus(await api("/api/admin/trailers/backfill/status"))}catch(e){trailerBackfillStatus.textContent="Trailer status পাওয়া যায়নি: "+e.message}}
 runTrailerBackfillButton?.addEventListener("click",async()=>{
