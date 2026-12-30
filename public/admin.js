@@ -52,38 +52,8 @@ setInterval(refreshTrailerBackfillStatus,30000);
 
 
 
-// Quick Video Link: attach a video URL without opening the full movie editor.
-(function(){
- const manager=document.querySelector(".movieManager");if(!manager)return;
- const box=document.createElement("section");box.className="quickVideoManager";
- box.style.cssText="margin:18px 0;padding:18px;border:1px solid #71313b;border-radius:14px;background:#171114";
- box.innerHTML='<h3 style="margin:0 0 6px">Quick Video Link</h3><p style="margin:0 0 14px;color:#aaa">মুভির বিস্তারিত Edit না করেই শুধু ভিডিও লিংক যুক্ত করুন। Enter চাপলেই Play ও Download দুটোতেই সেভ হবে।</p><label>মুভির নাম লিখে খুঁজুন<input id="quickVideoSearch" type="search" placeholder="মুভির নাম লিখুন…" style="width:100%;margin-top:6px"></label><label style="display:block;margin-top:10px">মুভি নির্বাচন করুন<select id="quickVideoMovie" style="width:100%;margin-top:6px"><option value="">মুভি নির্বাচন করুন</option></select></label><label style="display:block;margin-top:12px">Video URL<input id="quickVideoUrl" type="url" placeholder="http://172.16.50.14/path/movie.mp4" style="width:100%;margin-top:6px" autocomplete="url"></label><p id="quickVideoMessage" class="message" role="status"></p><button type="button" id="quickVideoSave">Save Video Link</button>';
- manager.parentNode.insertBefore(box,manager);
- const select=box.querySelector("#quickVideoMovie"),search=box.querySelector("#quickVideoSearch"),url=box.querySelector("#quickVideoUrl"),msg=box.querySelector("#quickVideoMessage"),save=box.querySelector("#quickVideoSave");
- function populate(){
-  const items=(movieList?._items||[]).filter(m=>!String(m.play_url||"").trim()&&String(m.title||"").toLowerCase().includes(search.value.trim().toLowerCase())),chosen=select.value;
-  select.innerHTML='<option value="">মুভি নির্বাচন করুন</option>'+items.map(m=>'<option value="'+movieEsc(m.id)+'">'+movieEsc(m.title)+(m.release_year?' ('+movieEsc(m.release_year)+')':'')+'</option>').join("");
-  if(items.some(m=>m.id===chosen))select.value=chosen;
- }
- const oldLoadMovies=loadMovies;
- loadMovies=async function(){await oldLoadMovies();populate()};
- async function saveLink(){
-  const id=select.value,value=url.value.trim(),m=(movieList?._items||[]).find(x=>x.id===id);
-  if(!m){msg.textContent="আগে একটি মুভি নির্বাচন করুন।";select.focus();return}
-  if(!value){msg.textContent="ভিডিও URL দিন।";url.focus();return}
-  try{const parsed=new URL(value);if(!["http:","https:"].includes(parsed.protocol))throw Error("শুধু http বা https লিংক দেওয়া যাবে।")}catch(e){msg.textContent=e.message||"সঠিক Video URL দিন।";url.focus();return}
-  save.disabled=true;msg.textContent="লিংক সেভ হচ্ছে…";
-  try{
-   await api("/api/admin/movies/"+encodeURIComponent(id),{method:"PUT",body:JSON.stringify({title:m.title,release_year:m.release_year??"",category:m.category??"",poster_url:m.poster_url??"",description:m.description??"",source_key:m.source_key??"",video_url:value})});
-   msg.textContent="সফল! Play ও Download লিংক সেভ হয়েছে। মুভিটি Quick Video Link তালিকা থেকে সরানো হয়েছে।";url.value="";await loadMovies();populate();select.value="";
-  }catch(e){msg.textContent="সেভ হয়নি: "+e.message}
-  finally{save.disabled=false}
- }
- search.addEventListener("input",populate);
- save.addEventListener("click",saveLink);
- url.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();saveLink()}});
- populate();
-})();
+// Dedicated Quick Video Links page handles YouTube embeds and direct media URLs.
+(function(){const manager=document.querySelector(".movieManager");if(!manager)return;const box=document.createElement("section");box.className="quickVideoManager";box.style.cssText="margin:18px 0;padding:16px;border:1px solid #71313b;border-radius:14px;background:#171114";box.innerHTML='<h3 style="margin:0 0 6px">Quick Video Links</h3><p style="margin:0 0 12px;color:#aaa">একই Play URL বক্সে YouTube ভিডিও বা সরাসরি ভিডিও ফাইলের লিংক দিন। সিস্টেম নিজে থেকে ধরন বুঝে প্লে করবে।</p><a href="/quick-links.html" style="display:inline-block;padding:10px 14px;border-radius:8px;background:#e84b56;color:white;text-decoration:none;font-weight:700">ভিডিও লিংক যোগ / ম্যানেজ করুন →</a>';manager.parentNode.insertBefore(box,manager)})();
 
 const movieRequestList=$("#movieRequestList"),movieRequestMessage=$("#movieRequestMessage");
 async function loadMovieRequests(){if(!movieRequestList)return;movieRequestList.innerHTML="<p>লোড হচ্ছে…</p>";try{const d=await api("/api/admin/movie-requests");const items=d.requests||[];movieRequestList._items=items;if(!items.length){movieRequestList.innerHTML="<p>এখনো কোনো রিকোয়েস্ট আসেনি।</p>";return}movieRequestList.innerHTML=items.map(r=>'<article class="adminMovie requestCard"><div><strong>'+movieEsc(r.movie_title)+' ('+movieEsc(r.release_year||"Year N/A")+')</strong><small>কাস্টমার: '+movieEsc(r.customer_name)+' · '+movieEsc(r.mobile_number)+' · ID: '+movieEsc(r.user_id)+'</small><small>Director: '+movieEsc(r.director||"—")+' · Cast: '+movieEsc(r.cast_names||"—")+' · Language: '+movieEsc(r.language||"—")+'</small><small>'+movieEsc(r.notes||"")+'</small><small>Email: '+movieEsc(r.email_status)+(r.email_error?' · '+movieEsc(r.email_error):"")+' · Submitted: '+movieEsc(r.created_at)+'</small></div><div class="movieButtons"><select data-request-status="'+movieEsc(r.id)+'"><option value="pending" '+(r.status==="pending"?"selected":"")+'>Pending</option><option value="approved" '+(r.status==="approved"?"selected":"")+'>Approved</option><option value="rejected" '+(r.status==="rejected"?"selected":"")+'>Rejected</option><option value="completed" '+(r.status==="completed"?"selected":"")+'>Completed</option></select></div></article>').join("")}catch(e){movieRequestList.innerHTML="<p>"+movieEsc(e.message)+"</p>"}}
