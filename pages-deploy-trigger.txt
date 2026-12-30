@@ -1,0 +1,2 @@
+Deployment trigger for Cloudflare Pages project cinestrx.
+This file intentionally contains no application code.

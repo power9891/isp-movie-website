@@ -1,0 +1,21 @@
+name: Pages build validation
+
+on:
+  push:
+    branches:
+      - pages-adaptation
+  pull_request:
+    branches:
+      - pages-adaptation
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: npm run pages:build
+      - run: test -s dist/_worker.js && test -s dist/index.html && test -s dist/admin.html

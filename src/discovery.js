@@ -1,8 +1,24 @@
 const API="https://api.themoviedb.org/3";
 const IMAGE="https://image.tmdb.org/t/p/w500";
 const LISTS=["popular","upcoming","now_playing","top_rated"];
-const YEAR_LIST=[2024,2025,2026];
-const langLabel={hi:"Hindi",bn:"Bangla",en:"English"};
+const FIRST_CATALOG_YEAR=1990;
+const DISCOVERY_PAGES_PER_YEAR=5;
+// Curated pre-1990 classics: search TMDB by title and release year so these
+// landmark films remain discoverable even when they fall outside yearly pages.
+const PRE_1990_CLASSICS=[
+ ["Mother India",1957],["Pather Panchali",1955],["Aparajito",1956],["Mughal-e-Azam",1960],
+ ["Guide",1965],["Anand",1971],["Sholay",1975],["Deewaar",1975],["Amar Akbar Anthony",1977],
+ ["Don",1978],["Gol Maal",1979],["Umrao Jaan",1981],["Jaane Bhi Do Yaaro",1983],
+ ["Saaransh",1984],["Maine Pyar Kiya",1989],["Casablanca",1942],["The Wizard of Oz",1939],
+ ["It's a Wonderful Life",1946],["12 Angry Men",1957],["The Bridge on the River Kwai",1957],
+ ["Psycho",1960],["The Sound of Music",1965],["2001: A Space Odyssey",1968],
+ ["The Godfather",1972],["The Godfather Part II",1974],["Jaws",1975],["Rocky",1976],
+ ["Star Wars",1977],["Alien",1979],["The Shining",1980],["E.T. the Extra-Terrestrial",1982],
+ ["Blade Runner",1982],["Scarface",1983],["Back to the Future",1985],["Aliens",1986],
+ ["The Princess Bride",1987],["Cinema Paradiso",1988],["Die Hard",1988],["My Neighbor Totoro",1988]
+];
+function discoveryYears(){const current=new Date().getUTCFullYear();return Array.from({length:Math.max(0,current-FIRST_CATALOG_YEAR+1)},(_,i)=>FIRST_CATALOG_YEAR+i)}
+const langLabel={hi:"Hindi",bn:"Bangla",en:"English",ta:"Tamil",te:"Telugu",ml:"Malayalam",kn:"Kannada",pa:"Punjabi",ur:"Urdu",ko:"Korean",ja:"Japanese",zh:"Chinese",es:"Spanish",fr:"French"};
 const id=()=>crypto.randomUUID();
 const clean=(v,n=4000)=>typeof v==="string"?v.trim().slice(0,n):"";
 function category(lang){return langLabel[lang]||"International"}
@@ -27,23 +43,37 @@ export async function enrichMovieQueue(env,limit=20){
 }
 export async function runMovieDiscovery(env,force=false){
  const key=env.TMDB_API_KEY;if(!key)return {ok:false,skipped:true,reason:"TMDB_API_KEY is not configured"};
- const db=env.DB;const last=await db.prepare("SELECT value FROM site_settings WHERE key='tmdb_last_sync_at'").first();
- if(!force&&last?.value&&Date.now()-Date.parse(last.value)<20*60*60*1000)return {ok:true,skipped:true,reason:"Already synced in the last 20 hours"};
+ const db=env.DB,current=new Date().getUTCFullYear(),totalYears=current-FIRST_CATALOG_YEAR+1;
+ const read=async k=>{const r=await db.prepare("SELECT value FROM site_settings WHERE key=?").bind(k).first();return r?.value||null};
+ const write=async(k,v)=>db.prepare("INSERT INTO site_settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").bind(k,String(v)).run();
+ const progressRaw=await read("tmdb_catalog_progress");let progress={status:"running",next_year:FIRST_CATALOG_YEAR,completed_years:0,total_years:totalYears,found_total:0,queued_total:0,started_at:new Date().toISOString()};
+ try{if(progressRaw)progress={...progress,...JSON.parse(progressRaw)}}catch{}
+ if(progress.status==="complete"&&!force){const last=await read("tmdb_last_sync_at");if(last&&Date.now()-Date.parse(last)<20*60*60*1000)return {ok:true,skipped:true,reason:"Full catalogue already completed; incremental refresh is not due",progress}}
+ if(progress.status==="complete"&&force){progress={status:"running",next_year:FIRST_CATALOG_YEAR,completed_years:0,total_years:totalYears,found_total:0,queued_total:0,started_at:new Date().toISOString()}}
+ const year=Math.max(FIRST_CATALOG_YEAR,Number(progress.next_year)||FIRST_CATALOG_YEAR);
+ if(year>current){progress.status="complete";progress.completed_years=totalYears;progress.completed_at=new Date().toISOString();await write("tmdb_catalog_progress",JSON.stringify(progress));return {ok:true,complete:true,progress}}
  const genreData=await tmdb("/genre/movie/list",key),genreMap=new Map((genreData.genres||[]).map(g=>[g.id,g.name]));
- const groups={},candidates=new Map();
- for(const list of LISTS){const data=await tmdb("/movie/"+list,key);groups[list]=data.results||[];for(const m of groups[list])candidates.set(m.id,m)}
- for(const year of YEAR_LIST){const data=await tmdb("/discover/movie?sort_by=popularity.desc&primary_release_year="+year+"&include_adult=false",key);groups[String(year)]=data.results||[];for(const m of groups[String(year)])candidates.set(m.id,m)}
- const allowedCandidates=[];for(const candidate of candidates.values()){const blocked=await db.prepare("SELECT key FROM site_settings WHERE key=? LIMIT 1").bind("deleted_movie_tmdb:"+String(candidate.id)).first();if(!blocked)allowedCandidates.push(candidate)}const basicStatements=allowedCandidates.map(m=>{const basic={...m,genres:(m.genre_ids||[]).map(x=>genreMap.get(x)).filter(Boolean)};return upsertMovie(db,basic,basic,"list")}).filter(Boolean);
- for(let i=0;i<basicStatements.length;i+=80)await db.batch(basicStatements.slice(i,i+80));
- const priorityIds=new Set();
- const take=(name,limit)=>{let n=0;for(const m of groups[name]||[]){if(priorityIds.has(m.id))continue;priorityIds.add(m.id);if(++n>=limit)break}};
- take("popular",5);take("upcoming",5);take("now_playing",4);take("top_rated",4);for(const year of YEAR_LIST)take(String(year),1);
- const queueStatements=[...candidates.values()].map(m=>db.prepare("INSERT INTO movie_metadata_queue(tmdb_id,priority,status,attempts) VALUES(?,?, 'queued',0) ON CONFLICT(tmdb_id) DO UPDATE SET priority=MIN(movie_metadata_queue.priority,excluded.priority),status='queued',attempts=0,last_error=NULL").bind(String(m.id),priorityIds.has(m.id)?0:1));
+ const candidates=new Map();
+ for(let page=1;page<=DISCOVERY_PAGES_PER_YEAR;page++){
+  const data=await tmdb("/discover/movie?sort_by=popularity.desc&primary_release_year="+year+"&vote_count.gte=20&vote_average.gte=6.0&include_adult=false&page="+page,key);
+  for(const m of data.results||[])candidates.set(m.id,m);
+ }
+ const allowed=[];for(const m of candidates.values()){const blocked=await db.prepare("SELECT key FROM site_settings WHERE key=? LIMIT 1").bind("deleted_movie_tmdb:"+String(m.id)).first();if(!blocked)allowed.push(m)}
+ const statements=allowed.map(m=>{const basic={...m,genres:(m.genre_ids||[]).map(x=>genreMap.get(x)).filter(Boolean)};return upsertMovie(db,basic,basic,"yearly-discovery")}).filter(Boolean);
+ for(let i=0;i<statements.length;i+=80)await db.batch(statements.slice(i,i+80));
+ const priority=[...candidates.values()].slice(0,Math.min(12,candidates.size)).map(m=>String(m.id));
+ const q=candidates.size?candidates:[];
+ const queueStatements=[...q.values()].map((m,i)=>db.prepare("INSERT INTO movie_metadata_queue(tmdb_id,priority,status,attempts) VALUES(?,?, 'queued',0) ON CONFLICT(tmdb_id) DO UPDATE SET priority=MIN(movie_metadata_queue.priority,excluded.priority),status=CASE WHEN movie_metadata_queue.status='done' THEN 'done' ELSE 'queued' END").bind(String(m.id),priority.includes(String(m.id))?0:1));
  for(let i=0;i<queueStatements.length;i+=80)await db.batch(queueStatements.slice(i,i+80));
+ progress={...progress,status:"running",current_year:year,next_year:year+1,completed_years:year-FIRST_CATALOG_YEAR+1,total_years:totalYears,last_batch_found:candidates.size,found_total:Number(progress.found_total||0)+candidates.size,queued_total:Number(progress.queued_total||0)+queueStatements.length,last_batch_at:new Date().toISOString()};
+ if(year>=current){progress.status="complete";progress.completed_at=new Date().toISOString()}
  const stamp=new Date().toISOString();
- await db.prepare("INSERT INTO site_settings(key,value) VALUES('tmdb_last_sync_at',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").bind(stamp).run();
- await db.prepare("INSERT INTO site_settings(key,value) VALUES('tmdb_last_sync_summary',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").bind(JSON.stringify({synced:candidates.size,queued:candidates.size,at:stamp})).run();
- return {ok:true,synced:candidates.size,queued:candidates.size,total:candidates.size,at:stamp};
+ await db.batch([
+  db.prepare("INSERT INTO site_settings(key,value) VALUES('tmdb_last_sync_at',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").bind(stamp),
+  db.prepare("INSERT INTO site_settings(key,value) VALUES('tmdb_last_sync_summary',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").bind(JSON.stringify({synced:progress.found_total,queued:progress.queued_total,at:stamp,years_completed:progress.completed_years,total_years:totalYears})),
+  db.prepare("INSERT INTO site_settings(key,value) VALUES('tmdb_catalog_progress',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").bind(JSON.stringify(progress))
+ ]);
+ return {ok:true,complete:progress.status==="complete",year,found:candidates.size,queued:queueStatements.length,progress};
 }
 
 
@@ -94,6 +124,22 @@ async function trailerBackfillStatus(db){
  const queueRaw=await readSetting(db,TRAILER_BACKFILL_QUEUE);let remaining=0;try{remaining=Array.isArray(JSON.parse(queueRaw||"[]"))?JSON.parse(queueRaw||"[]").length:0}catch{}
  return {...status,remaining,completed:remaining===0};
 }
+async function enqueueMissingTrailers(env){
+ const db=env.DB,raw=await readSetting(db,TRAILER_BACKFILL_QUEUE);let queue=[];
+ try{queue=JSON.parse(raw||"[]")}catch{}
+ const queued=new Set(Array.isArray(queue)?queue:[]);
+ const {results=[]}=await db.prepare("SELECT m.id FROM movies m WHERE (m.trailer_url IS NULL OR TRIM(m.trailer_url)='') AND NOT EXISTS(SELECT 1 FROM site_settings s WHERE s.key='trailer_checked_movie:'||m.id) ORDER BY m.created_at DESC LIMIT 250").all();
+ const added=results.map(x=>x.id).filter(id=>!queued.has(id));
+ if(!added.length)return trailerBackfillStatus(db);
+ queue=[...queue,...added];
+ const status=await trailerBackfillStatus(db);
+ const nextStatus={...status,total:Number(status.total||0)+added.length,completed:false};
+ await db.batch([
+  db.prepare("INSERT INTO site_settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").bind(TRAILER_BACKFILL_QUEUE,JSON.stringify(queue)),
+  db.prepare("INSERT INTO site_settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").bind(TRAILER_BACKFILL_STATUS,JSON.stringify(nextStatus))
+ ]);
+ return {...nextStatus,remaining:queue.length,added:added.length};
+}
 async function startTrailerBackfill(env){
  if(!env.TMDB_API_KEY)throw new Error("TMDB_API_KEY Secret সেট করা নেই।");
  const db=env.DB,existing=await trailerBackfillStatus(db);
@@ -126,16 +172,20 @@ async function runTrailerBackfill(env,limit=5){
   }catch{return "failed"}
  }));
  const next=queue.slice(batch.length),nextStatus={...status,processed:Number(status.processed||0)+batch.length,updated:Number(status.updated||0)+outcomes.filter(x=>x==="updated").length,not_found:Number(status.not_found||0)+outcomes.filter(x=>x==="not_found").length,failed:Number(status.failed||0)+outcomes.filter(x=>x==="failed").length,completed:next.length===0,finished_at:next.length===0?new Date().toISOString():null};
+ const markerWrites=outcomes.flatMap((outcome,index)=>outcome==="failed"?[]:[db.prepare("INSERT INTO site_settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").bind("trailer_checked_movie:"+batch[index],"1")]);
  await db.batch([
   db.prepare("UPDATE site_settings SET value=? WHERE key=?").bind(JSON.stringify(next),TRAILER_BACKFILL_QUEUE),
-  db.prepare("INSERT INTO site_settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").bind(TRAILER_BACKFILL_STATUS,JSON.stringify(nextStatus))
+  db.prepare("INSERT INTO site_settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").bind(TRAILER_BACKFILL_STATUS,JSON.stringify(nextStatus)),
+  ...markerWrites
  ]);
  return {...nextStatus,remaining:next.length};
 }
+
+export async function runScheduledTrailerAutomation(env){if(!env.TMDB_API_KEY)return {skipped:true,reason:"TMDB_API_KEY is not configured"};await enqueueMissingTrailers(env);return await runTrailerBackfill(env,5)}
 
 export async function handleMovieDiscovery(req,env,url){const db=env.DB;
 if(url.pathname==="/api/admin/trailers/backfill/status"&&req.method==="GET")return new Response(JSON.stringify({configured:!!env.TMDB_API_KEY,...await trailerBackfillStatus(db)}),{headers:{"content-type":"application/json","cache-control":"no-store"}});
 if(url.pathname==="/api/admin/trailers/backfill/start"&&req.method==="POST"){try{return new Response(JSON.stringify(await startTrailerBackfill(env)),{headers:{"content-type":"application/json","cache-control":"no-store"}})}catch(e){return new Response(JSON.stringify({error:e.message||"Trailer backfill could not start"}),{status:503,headers:{"content-type":"application/json"}})}}
 if(url.pathname==="/api/admin/trailers/backfill/run"&&req.method==="POST"){try{return new Response(JSON.stringify(await runTrailerBackfill(env,5)),{headers:{"content-type":"application/json","cache-control":"no-store"}})}catch(e){return new Response(JSON.stringify({error:e.message||"Trailer backfill failed"}),{status:503,headers:{"content-type":"application/json"}})}}
-if(url.pathname==="/api/admin/discovery/status"&&req.method==="GET"){const last=await db.prepare("SELECT value FROM site_settings WHERE key='tmdb_last_sync_at'").first();const summary=await db.prepare("SELECT value FROM site_settings WHERE key='tmdb_last_sync_summary'").first();const queue=await db.prepare("SELECT COUNT(*) AS total FROM movie_metadata_queue WHERE status='queued'").first();return new Response(JSON.stringify({configured:!!env.TMDB_API_KEY,last_sync:last?.value||null,summary:summary?.value?JSON.parse(summary.value):null,queue_remaining:Number(queue?.total)||0,provider:"TMDB"}),{headers:{"content-type":"application/json","cache-control":"no-store"}})}
-if(url.pathname==="/api/admin/discovery/sync"&&req.method==="POST"){if(!env.TMDB_API_KEY)return new Response(JSON.stringify({error:"TMDB_API_KEY secret is not configured in Cloudflare Worker."}),{status:503,headers:{"content-type":"application/json"}});try{const sync=await runMovieDiscovery(env,true);const enrichment=await enrichMovieQueue(env,20);return new Response(JSON.stringify({...sync,enriched:enrichment.done,queued_remaining:enrichment.remaining}),{headers:{"content-type":"application/json","cache-control":"no-store"}})}catch(e){return new Response(JSON.stringify({error:e.message||"Movie discovery failed"}),{status:502,headers:{"content-type":"application/json"}})}}return null}
+if(url.pathname==="/api/admin/discovery/status"&&req.method==="GET"){const last=await db.prepare("SELECT value FROM site_settings WHERE key='tmdb_last_sync_at'").first();const summary=await db.prepare("SELECT value FROM site_settings WHERE key='tmdb_last_sync_summary'").first();const progress=await db.prepare("SELECT value FROM site_settings WHERE key='tmdb_catalog_progress'").first();const queue=await db.prepare("SELECT COUNT(*) AS total FROM movie_metadata_queue WHERE status='queued'").first();let parsedProgress=null,parsedSummary=null;try{parsedProgress=progress?.value?JSON.parse(progress.value):null}catch{}try{parsedSummary=summary?.value?JSON.parse(summary.value):null}catch{}const total=await db.prepare("SELECT COUNT(*) AS total FROM movies WHERE tmdb_id IS NOT NULL").first();return new Response(JSON.stringify({configured:!!env.TMDB_API_KEY,last_sync:last?.value||null,summary:parsedSummary,progress:parsedProgress,tmdb_movies:Number(total?.total)||0,queue_remaining:Number(queue?.total)||0,provider:"TMDB"}),{headers:{"content-type":"application/json","cache-control":"no-store"}})}
+if(url.pathname==="/api/admin/discovery/sync"&&req.method==="POST"){if(!env.TMDB_API_KEY)return new Response(JSON.stringify({error:"TMDB_API_KEY secret is not configured in Cloudflare Worker."}),{status:503,headers:{"content-type":"application/json"}});try{const sync=await runMovieDiscovery(env,true);const enrichment=await enrichMovieQueue(env,20);const trailers=await runScheduledTrailerAutomation(env);return new Response(JSON.stringify({...sync,enriched:enrichment.done,queued_remaining:enrichment.remaining,trailers}),{headers:{"content-type":"application/json","cache-control":"no-store"}})}catch(e){return new Response(JSON.stringify({error:e.message||"Movie discovery failed"}),{status:502,headers:{"content-type":"application/json"}})}}return null}
