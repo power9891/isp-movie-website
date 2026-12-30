@@ -74,9 +74,22 @@ class NativePlayerActivity : Activity() {
                 playerView.player = exo
                 exo.addListener(object : Player.Listener {
                     override fun onPlayerError(error: PlaybackException) {
+                        android.util.Log.e(
+                            "CINESTRXPlayer",
+                            "Playback failed: ${error.errorCodeName}",
+                            error
+                        )
+                        val causeMessage = generateSequence<Throwable>(error) { it.cause }
+                            .mapNotNull { it.message }
+                            .firstOrNull()
+                        val detail = if (causeMessage.isNullOrBlank()) {
+                            error.errorCodeName
+                        } else {
+                            "${error.errorCodeName}: ${causeMessage.take(110)}"
+                        }
                         Toast.makeText(
                             this@NativePlayerActivity,
-                            "এই MKV ফাইলের codec সমর্থিত নয় অথবা Media Server থেকে ভিডিও পাওয়া যাচ্ছে না।",
+                            "ভিডিও চালু হয়নি — $detail",
                             Toast.LENGTH_LONG
                         ).show()
                     }
