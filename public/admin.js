@@ -11,50 +11,7 @@ $("#refreshMovies")?.addEventListener("click",loadMovies);
 movieList?.addEventListener("click",async e=>{const edit=e.target.closest("[data-edit]"),del=e.target.closest("[data-delete]");if(edit){const m=(movieList._items||[]).find(x=>x.id===edit.dataset.edit);if(!m)return;for(const[k,v]of Object.entries(m)){const el=movieForm.elements.namedItem(k);if(el)el.value=v??""}$("#saveMovie").textContent="পরিবর্তন সেভ করুন";$("#cancelMovieEdit").hidden=false;movieMessage.textContent="এখন তথ্য পরিবর্তন করে সেভ করুন।";movieForm.scrollIntoView({behavior:"smooth",block:"start"})}if(del){if(!confirm("এই মুভিটি তালিকা থেকে মুছে ফেলবেন?"))return;try{await api("/api/admin/movies/"+encodeURIComponent(del.dataset.delete),{method:"DELETE"});movieMessage.textContent="মুভি মুছে ফেলা হয়েছে।";await loadMovies()}catch(x){movieMessage.textContent=x.message}}});
 
 
-const sourceForm=$("#sourceForm"),sourceList=$("#sourceList"),sourceMessage=$("#sourceMessage");
-function resetSourceForm(){sourceForm?.reset();if(!sourceForm)return;sourceForm.elements.namedItem("id").value="";$("#saveSource").textContent="Add Source";$("#cancelSourceEdit").hidden=true}
-async function loadSources(){if(!sourceList)return;sourceList.innerHTML="<p>সোর্স লোড হচ্ছে…</p>";try{const d=await api("/api/admin/sources");const items=d.sources||[];sourceList._items=items;if(!items.length){sourceList.innerHTML="<p>কোনো সোর্স নেই।</p>";return}sourceList.innerHTML=items.map(s=>'<article class="sourceCard" data-id="'+movieEsc(s.id)+'"><div class="sourceHead"><strong>'+movieEsc(s.label)+'</strong><span class="sourceStatus '+movieEsc(s.last_status||"pending")+'">'+movieEsc(s.last_status||"Not scanned")+'</span></div><small>'+movieEsc(s.base_url)+'</small><small>শেষ স্ক্যান: '+movieEsc(s.last_scan_at||"এখনো হয়নি")+'</small>'+(s.last_error?'<small class="sourceError">'+movieEsc(s.last_error)+'</small>':"")+'<div class="sourceActions"><button type="button" class="secondary" data-source-test="'+movieEsc(s.id)+'">Test</button><button type="button" data-source-scan="'+movieEsc(s.id)+'">Scan Now</button><button type="button" class="secondary" data-source-edit="'+movieEsc(s.id)+'">Edit</button></div></article>').join("")}catch(e){sourceList.innerHTML="<p>"+movieEsc(e.message)+"</p>"}}
-async function loadScanRuns(){const el=$("#scanRuns");if(!el)return;try{const d=await api("/api/admin/import-runs");el.innerHTML=(d.runs||[]).length?(d.runs.map(r=>'<div class="scanRun"><b>'+movieEsc(r.source_label)+'</b> · '+movieEsc(r.status)+' · '+Number(r.files_found)+' files · '+Number(r.movies_created)+' new · '+movieEsc(r.started_at)+(r.error_message?'<small class="sourceError">'+movieEsc(r.error_message)+'</small>':"")+'</div>').join("")):"<p>এখনো কোনো স্ক্যান হয়নি।</p>"}catch(e){el.textContent=e.message}}
-sourceForm?.addEventListener("submit",async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(sourceForm).entries()),id=d.id;delete d.id;sourceMessage.textContent="সেভ হচ্ছে…";try{await api(id?"/api/admin/sources/"+encodeURIComponent(id):"/api/admin/sources",{method:id?"PUT":"POST",body:JSON.stringify(d)});sourceMessage.textContent="Source saved.";resetSourceForm();await loadSources()}catch(x){sourceMessage.textContent=x.message}});
-$("#cancelSourceEdit")?.addEventListener("click",resetSourceForm);
-$("#refreshSources")?.addEventListener("click",async()=>{await loadSources();await loadScanRuns()});
-sourceList?.addEventListener("click",async e=>{const test=e.target.closest("[data-source-test]"),scan=e.target.closest("[data-source-scan]"),edit=e.target.closest("[data-source-edit]");if(edit){const s=(sourceList._items||[]).find(x=>x.id===edit.dataset.sourceEdit);if(!s)return;for(const[k,v]of Object.entries(s)){const el=sourceForm.elements.namedItem(k);if(el)el.value=v??""}$("#saveSource").textContent="Save Source";$("#cancelSourceEdit").hidden=false;sourceMessage.textContent="Source details edit করুন।";sourceForm.scrollIntoView({behavior:"smooth",block:"center"})}if(test){test.disabled=true;sourceMessage.textContent="Connection test চলছে…";try{const d=await api("/api/admin/sources/"+encodeURIComponent(test.dataset.sourceTest)+"/test",{method:"POST",body:"{}"});sourceMessage.textContent="Connected: "+d.links_found+" links, "+d.video_links_found+" video files found."}catch(x){sourceMessage.textContent="Connection failed: "+x.message}finally{test.disabled=false}}if(scan){scan.disabled=true;sourceMessage.textContent="Folder scan চলছে…";try{const d=await api("/api/admin/sources/"+encodeURIComponent(scan.dataset.sourceScan)+"/scan",{method:"POST",body:"{}"});sourceMessage.textContent=d.status==="success"?"Scan complete: "+d.files_found+" files, "+d.movies_created+" new movies, "+d.links_added+" links.":d.status==="queued"?"Scan queue হয়েছে। Windows 11 Connector চালু থাকলে কাজ শুরু হবে।":"Scan status: "+d.status+" — "+(d.error||"No files found");await loadSources();await loadScanRuns();await loadMovies()}catch(x){sourceMessage.textContent="Scan failed: "+x.message}finally{scan.disabled=false}}});
-const originalShow=show;show=async()=>{await originalShow();await loadSources();await loadScanRuns();await refreshConnectorStatus();await refreshDiscoveryStatus()};
-
-const connectorBox=document.createElement("section");
-connectorBox.className="networkImportBox";
-connectorBox.innerHTML='<h3>Windows 11 · Network Connector</h3><p>ল্যাপটপে Connector চালু রেখে Admin Panel থেকে Import All Movies চাপুন। ভিডিও ফাইল ISP সার্ভারেই থাকবে।</p><div class="actions"><button type="button" id="pairWindowsConnector">Connect Windows Laptop</button><button type="button" class="secondary" id="startNetworkImport">Import All Movies</button><a class="secondary linkButton" href="https://github.com/power9891/isp-movie-website/actions/workflows/windows-connector.yml" target="_blank" rel="noopener">Download Windows App</a></div><p id="connectorStatus" class="message" role="status">Connector status লোড হচ্ছে…</p><label>One-time Connector Key <textarea id="connectorKey" rows="2" readonly placeholder="Connect Windows Laptop চাপলে key এখানে দেখাবে"></textarea></label><div class="actions"><button type="button" class="secondary" id="copyConnectorKey">Copy Key</button></div><p id="connectorMessage" class="message" role="status"></p>';
-const sourceSection=document.querySelector(".sourceManager");
-if(sourceSection)sourceSection.parentNode.insertBefore(connectorBox,sourceSection);
-const connectorStatus=$("#connectorStatus"),connectorMessage=$("#connectorMessage"),connectorKey=$("#connectorKey");
-async function refreshConnectorStatus(){
- try{
-  const d=await api("/api/admin/network-connector/status");
-  if(!d.paired){connectorStatus.textContent="এখনো কোনো Windows Connector pair করা হয়নি।";return}
-  if(!d.last_seen){connectorStatus.textContent="Connector pair করা হয়েছে; এখনো অনলাইনে আসেনি।";return}
-  const age=Date.now()-new Date(d.last_seen).getTime();
-  connectorStatus.textContent=age<90000?"● Connected · Windows Laptop অনলাইনে আছে।":"○ Paired · শেষ সংযোগ: "+new Date(d.last_seen).toLocaleString();
- }catch(e){connectorStatus.textContent="Status পাওয়া যায়নি: "+e.message}
-}
-$("#pairWindowsConnector").addEventListener("click",async()=>{
- if(!confirm("নতুন Connector Key তৈরি করবেন? আগের key থাকলে সেটি আর কাজ করবে না।"))return;
- const btn=$("#pairWindowsConnector");btn.disabled=true;connectorMessage.textContent="Secure key তৈরি হচ্ছে…";
- try{const d=await api("/api/admin/network-connector/pair",{method:"POST",body:"{}"});connectorKey.value=d.token;connectorMessage.textContent="Key তৈরি হয়েছে। এটি Windows App-এ একবার বসান। নিরাপত্তার জন্য পরে আর দেখানো হবে না।";try{await navigator.clipboard.writeText(d.token);connectorMessage.textContent+=" Key কপি হয়েছে।"}catch{}await refreshConnectorStatus()}
- catch(e){connectorMessage.textContent=e.message}
- finally{btn.disabled=false}
-});
-$("#copyConnectorKey").addEventListener("click",async()=>{
- if(!connectorKey.value){connectorMessage.textContent="আগে Connect Windows Laptop চাপুন।";return}
- try{await navigator.clipboard.writeText(connectorKey.value);connectorMessage.textContent="Connector Key কপি হয়েছে।"}catch{connectorMessage.textContent="Key কপি করা যায়নি; টেক্সটটি নির্বাচন করে কপি করুন।"}
-});
-$("#startNetworkImport").addEventListener("click",async()=>{
- const btn=$("#startNetworkImport");btn.disabled=true;connectorMessage.textContent="Import job তৈরি হচ্ছে…";
- try{const d=await api("/api/admin/network-import/start",{method:"POST",body:"{}"});connectorMessage.textContent=d.queued+"টি নতুন Source queue হয়েছে; "+d.already_queued+"টি Source আগে থেকেই queue/running-এ আছে। Windows Connector চালু থাকলে কাজ শুরু হবে।";await loadScanRuns()}
- catch(e){connectorMessage.textContent=e.message}
- finally{btn.disabled=false}
-});
-refreshConnectorStatus();
-setInterval(refreshConnectorStatus,15000);
+const originalShow=show;show=async()=>{await originalShow();await refreshDiscoveryStatus()};
 
 const discoveryStatus=$("#discoveryStatus"),syncDiscovery=$("#syncDiscovery");
 async function refreshDiscoveryStatus(){
