@@ -82,21 +82,33 @@ export async function runMovieDiscovery(env,force=false){
 // feed catches additional Hindi titles that may be absent from the regional list.
 export async function runUpcomingMovieDiscovery(env){
  const key=env.TMDB_API_KEY;if(!key)return {ok:false,skipped:true,reason:"TMDB_API_KEY is not configured"};
- const db=env.DB,now=new Date(),today=now.toISOString().slice(0,10),until=new Date(Date.UTC(now.getUTCFullYear()+1,11,31)).toISOString().slice(0,10);
- const candidates=new Map();
- for(let page=1;page<=3;page++){
-  const data=await tmdb("/movie/upcoming?region=IN&page="+page,key);
-  for(const movie of data.results||[]){
-   const date=String(movie.release_date||"").slice(0,10);
-   if(date>=today)candidates.set(movie.id,movie);
+ const db=env.DB,now=new Date(),today=now.toISOString().slice(0,10);
+ const fromDate=new Date(Date.now()-14*86400000).toISOString().slice(0,10);
+ const until=new Date(Date.UTC(now.getUTCFullYear()+1,11,31)).toISOString().slice(0,10);
+ const candidates=new Map(),errors=[];
+ const collect=async(path,label)=>{
+  for(let page=1;page<=3;page++){
+   try{
+    const data=await tmdb(path+(path.includes("?")?"&":"?")+"page="+page,key);
+    for(const movie of data.results||[]){
+     const date=String(movie.release_date||"").slice(0,10);
+     if(movie.id&&/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(date)&&date>=fromDate&&date<=until)candidates.set(movie.id,movie);
+    }
+   }catch(error){errors.push(label+":"+page)}
   }
+ };
+ // Country-specific release feeds catch theatrical dates in India, the US and Bangladesh.
+ for(const region of ["IN","US","BD"]){
+  await collect("/movie/upcoming?region="+region,"upcoming-"+region);
+  await collect("/movie/now_playing?region="+region,"now-playing-"+region);
  }
- for(let page=1;page<=3;page++){
-  const data=await tmdb("/discover/movie?sort_by=popularity.desc&with_original_language=hi&primary_release_date.gte="+today+"&primary_release_date.lte="+until+"&include_adult=false&page="+page,key);
-  for(const movie of data.results||[]){
-   const date=String(movie.release_date||"").slice(0,10);
-   if(date>=today)candidates.set(movie.id,movie);
-  }
+ // Language-specific discovery covers Hollywood and the major Indian film industries.
+ const languageRegions={hi:"IN",en:"US",ta:"IN",te:"IN",bn:"BD",ml:"IN",kn:"IN"};
+ for(const [language,region] of Object.entries(languageRegions)){
+  const path="/discover/movie?sort_by=primary_release_date.asc&with_original_language="+language+
+   "&region="+region+"&primary_release_date.gte="+fromDate+
+   "&primary_release_date.lte="+until+"&include_adult=false";
+  await collect(path,"language-"+language);
  }
  const allowed=[];
  for(const movie of candidates.values()){
@@ -106,17 +118,19 @@ export async function runUpcomingMovieDiscovery(env){
  const genreData=await tmdb("/genre/movie/list",key),genreMap=new Map((genreData.genres||[]).map(g=>[g.id,g.name]));
  const writes=allowed.map(movie=>{
   const basic={...movie,genres:(movie.genre_ids||[]).map(g=>genreMap.get(g)).filter(Boolean)};
-  return upsertMovie(db,basic,basic,"upcoming-discovery");
+  return upsertMovie(db,basic,basic,"release-calendar-discovery");
  }).filter(Boolean);
  for(let i=0;i<writes.length;i+=80)await db.batch(writes.slice(i,i+80));
- const priority=[...allowed].sort((a,b)=>Number(b.popularity||0)-Number(a.popularity||0)).slice(0,20).map(m=>String(m.id));
- const queue=allowed.map(movie=>db.prepare("INSERT INTO movie_metadata_queue(tmdb_id,priority,status,attempts) VALUES(?,?, 'queued',0) ON CONFLICT(tmdb_id) DO UPDATE SET priority=MIN(movie_metadata_queue.priority,excluded.priority),status=CASE WHEN movie_metadata_queue.status='done' THEN 'done' ELSE 'queued' END").bind(String(movie.id),priority.includes(String(movie.id))?0:1));
+ const priority=[...allowed].sort((a,b)=>{
+  const da=String(a.release_date||"9999-12-31"),dbb=String(b.release_date||"9999-12-31");
+  return da.localeCompare(dbb)||Number(b.popularity||0)-Number(a.popularity||0);
+ }).map(m=>String(m.id));
+ const queue=allowed.map(movie=>db.prepare("INSERT INTO movie_metadata_queue(tmdb_id,priority,status,attempts) VALUES(?,?, 'queued',0) ON CONFLICT(tmdb_id) DO UPDATE SET priority=MIN(movie_metadata_queue.priority,excluded.priority),status=CASE WHEN movie_metadata_queue.status='done' THEN 'done' ELSE 'queued' END").bind(String(movie.id),priority.indexOf(String(movie.id))<20?0:1));
  for(let i=0;i<queue.length;i+=80)await db.batch(queue.slice(i,i+80));
- const summary={checked_at:now.toISOString(),from:today,through:until,found:candidates.size,imported:allowed.length,hindi_feed_pages:3,india_upcoming_pages:3};
+ const summary={checked_at:now.toISOString(),from:fromDate,through:until,found:candidates.size,imported:allowed.length,languages:Object.keys(languageRegions),regions:["IN","US","BD"],errors};
  await db.prepare("INSERT INTO site_settings(key,value) VALUES('tmdb_upcoming_last_sync',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").bind(JSON.stringify(summary)).run();
  return {ok:true,...summary};
 }
-
 
 const TRAILER_BACKFILL_QUEUE="cinextrx_trailer_backfill_queue";
 const TRAILER_BACKFILL_STATUS="cinextrx_trailer_backfill_status";
