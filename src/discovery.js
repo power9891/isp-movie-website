@@ -123,7 +123,11 @@ export async function runUpcomingMovieDiscovery(env){
   return upsertMovie(db,basic,basic,"release-calendar-discovery");
  }).filter(Boolean);
  for(let i=0;i<writes.length;i+=80)await db.batch(writes.slice(i,i+80));
- const priority=[...allowed].sort((a,b)=>{\n  const at=trendingIds.has(String(a.id))?1:0,bt=trendingIds.has(String(b.id))?1:0;\n  return bt-at||Number(b.popularity||0)-Number(a.popularity||0)||String(a.release_date||"9999-12-31").localeCompare(String(b.release_date||"9999-12-31"));\n }).map(m=>String(m.id));\n const queue=allowed.map(movie=>db.prepare("INSERT INTO movie_metadata_queue(tmdb_id,priority,status,attempts) VALUES(?,?, 'queued',0) ON CONFLICT(tmdb_id) DO UPDATE SET priority=MIN(movie_metadata_queue.priority,excluded.priority),status=CASE WHEN movie_metadata_queue.status='done' THEN 'done' ELSE 'queued' END").bind(String(movie.id),priority.indexOf(String(movie.id))<50?0:1));
+ const priority=[...allowed].sort((a,b)=>{
+  const at=trendingIds.has(String(a.id))?1:0,bt=trendingIds.has(String(b.id))?1:0;
+  return bt-at||Number(b.popularity||0)-Number(a.popularity||0)||String(a.release_date||"9999-12-31").localeCompare(String(b.release_date||"9999-12-31"));
+ }).map(m=>String(m.id));
+ const queue=allowed.map(movie=>db.prepare("INSERT INTO movie_metadata_queue(tmdb_id,priority,status,attempts) VALUES(?,?, 'queued',0) ON CONFLICT(tmdb_id) DO UPDATE SET priority=MIN(movie_metadata_queue.priority,excluded.priority),status=CASE WHEN movie_metadata_queue.status='done' THEN 'done' ELSE 'queued' END").bind(String(movie.id),priority.indexOf(String(movie.id))<50?0:1));
  for(let i=0;i<queue.length;i+=80)await db.batch(queue.slice(i,i+80));
  const summary={checked_at:now.toISOString(),from:fromDate,through:until,found:candidates.size,imported:allowed.length,languages:Object.keys(languageRegions),regions:["IN","US","BD"],errors};
  await db.prepare("INSERT INTO site_settings(key,value) VALUES('tmdb_upcoming_last_sync',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").bind(JSON.stringify(summary)).run();
