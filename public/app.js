@@ -20,6 +20,8 @@ function openTrailer(m){const id=youtubeId(preferredTrailer(m));if(!id)return;co
 function formatPlayerTime(value){if(!Number.isFinite(value))return"0:00";const n=Math.max(0,Math.floor(value)),h=Math.floor(n/3600),m=Math.floor(n%3600/60),sec=n%60;return h? h+":"+String(m).padStart(2,"0")+":"+String(sec).padStart(2,"0"):m+":"+String(sec).padStart(2,"0")}
 function openMoviePlayer(m){
  const playUrl=moviePlayUrl(m);if(!playUrl)return;
+ // MKV files use the Android native Media3/ExoPlayer path; it supports Matroska and does not require browser CORS.
+ if(/\\.mkv(?:$|[?#])/i.test(String(playUrl))&&window.CineStrxNativePlayer?.playMovie){window.CineStrxNativePlayer.playMovie(String(playUrl),String(m.title||"CINESTRX"));return;}
  history.pushState({...history.state,cinePlayer:true},"",location.href);
  const detailPanel=$("#movieDetail"),restoreDetail=!!detailPanel&&!detailPanel.hidden;const modal=$("#moviePlayerModal");modal.dataset.restoreMovieDetail=restoreDetail?"1":"0";if(restoreDetail){pauseDetailBackground(detailPanel);detailPanel.hidden=true}if(modal.parentElement!==document.body)document.body.appendChild(modal);modal.style.zIndex="2147483647";const url=String(playUrl),safe=esc(url),isHls=/\.m3u8(?:$|[?#])/i.test(url),ext=(url.match(/\.([a-z0-9]+)(?:$|[?#])/i)||[])[1]?.toLowerCase()||"";
  if(!/^https?:\/\//i.test(url)){console.warn("Movie URL is not absolute HTTP(S)",url)}
