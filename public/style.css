@@ -993,3 +993,32 @@ body{font-family:Arial,system-ui,sans-serif}
   .topbar nav{gap:5px}
   .topbar nav .nav-link{padding:8px 9px;font-size:11px}
 }
+
+
+/* Final mobile navigation fit: four equal, fully readable touch targets. */
+@media(max-width:640px){
+  .topbar{height:auto!important;min-height:0!important;padding:11px 12px 12px!important;gap:11px!important}
+  .topbar nav{width:100%!important;display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:5px!important;overflow:visible!important}
+  .topbar nav .nav-link{
+    box-sizing:border-box!important;width:100%!important;min-width:0!important;min-height:54px!important;
+    padding:7px 2px!important;display:flex!important;flex-direction:column!important;
+    align-items:center!important;justify-content:center!important;gap:4px!important;
+    white-space:normal!important;overflow:visible!important;text-overflow:clip!important;
+    text-align:center!important;font-size:10px!important;line-height:1.12!important;
+    letter-spacing:0!important;border:1px solid rgba(255,255,255,.07)!important
+  }
+  .topbar nav .nav-link .nav-icon{display:block!important;flex:0 0 auto!important;width:auto!important;height:auto!important;margin:0!important;font-size:13px!important;line-height:1!important}
+  .topbar nav .nav-link>span:last-child{display:block!important;max-width:100%!important;min-width:0!important;white-space:normal!important;overflow-wrap:normal!important;word-break:normal!important;text-align:center!important}
+  .topbar nav .request-movie-link>span:last-child{max-width:68px!important}
+  .topbar nav .install-app-link{font-size:10px!important;color:#ff526e!important}
+  .topbar nav .live-link .live-dot{margin:0!important}
+}
+@media(max-width:360px){
+  .topbar{padding-inline:9px!important}
+  .topbar nav{gap:4px!important}
+  .topbar nav .nav-link{font-size:9px!important;min-height:52px!important;padding-inline:1px!important}
+  .topbar nav .request-movie-link>span:last-child{max-width:62px!important}
+}
+@media(min-width:641px) and (max-width:900px){
+  .topbar nav .nav-link{white-space:nowrap!important;padding-inline:8px!important}
+}
