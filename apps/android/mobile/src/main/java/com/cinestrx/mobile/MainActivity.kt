@@ -3,6 +3,8 @@ package com.cinestrx.mobile
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.os.Bundle
+import android.content.Intent
+import android.webkit.JavascriptInterface
 import android.view.View
 import android.webkit.WebChromeClient
 import android.webkit.WebView
@@ -32,6 +34,7 @@ class MainActivity : Activity() {
             builtInZoomControls = false
             displayZoomControls = false
         }
+        web.addJavascriptInterface(NativeMediaBridge(this), "CineStrxNativePlayer")
         web.webViewClient = WebViewClient()
         web.webChromeClient = object : WebChromeClient() {
             override fun onShowCustomView(view: View, callback: CustomViewCallback) {
@@ -47,6 +50,17 @@ class MainActivity : Activity() {
         setContentView(web)
         if (savedInstanceState == null) web.loadUrl("https://cinestrx.pages.dev")
         else web.restoreState(savedInstanceState)
+    }
+
+    class NativeMediaBridge(private val activity: Activity) {
+        @JavascriptInterface fun playMovie(url: String, title: String) {
+            activity.runOnUiThread {
+                activity.startActivity(Intent(activity, NativePlayerActivity::class.java).apply {
+                    putExtra("media_url", url)
+                    putExtra("media_title", title)
+                })
+            }
+        }
     }
 
     private fun hideFullScreen() {
