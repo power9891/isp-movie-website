@@ -226,6 +226,13 @@ async function runTrailerBackfill(env,limit=10){
  if(!env.TMDB_API_KEY)throw new Error("TMDB_API_KEY Secret সেট করা নেই।");
  const db=env.DB,raw=await readSetting(db,TRAILER_BACKFILL_QUEUE);let queue=[];
  try{queue=JSON.parse(raw||"[]")}catch{}
+ if(queue.length){
+  const marks=queue.map(()=>"?").join(",");
+  const {results:eligible=[]}=await db.prepare("SELECT id FROM movies WHERE id IN ("+marks+") AND release_date >= date('now','-14 days')").bind(...queue).all();
+  const keep=new Set(eligible.map(x=>x.id));
+  queue=queue.filter(id=>keep.has(id));
+  await db.prepare("UPDATE site_settings SET value=? WHERE key=?").bind(JSON.stringify(queue),TRAILER_BACKFILL_QUEUE).run();
+ }
  const status=await trailerBackfillStatus(db);
  if(!queue.length)return status;
  const batch=queue.slice(0,Math.max(1,Math.min(10,Number(limit)||10))),outcomes=await Promise.all(batch.map(async movieId=>{
