@@ -189,6 +189,13 @@ async function trailerBackfillStatus(db){
 async function enqueueMissingTrailers(env){
  const db=env.DB,raw=await readSetting(db,TRAILER_BACKFILL_QUEUE);let queue=[];
  try{queue=JSON.parse(raw||"[]")}catch{}
+ // One-time migration: discard the previous all-years trailer backlog and rebuild it only from recent releases/upcoming movies.
+ if(await readSetting(db,"cinextrx_trailer_queue_scope_v2")!=="1"){
+  queue=[];
+  await writeSetting(db,TRAILER_BACKFILL_QUEUE,"[]");
+  await writeSetting(db,TRAILER_BACKFILL_STATUS,JSON.stringify({total:0,processed:0,updated:0,not_found:0,failed:0,completed:true}));
+  await writeSetting(db,"cinextrx_trailer_queue_scope_v2","1");
+ }
  const queued=new Set(Array.isArray(queue)?queue:[]);
  const {results=[]}=await db.prepare("SELECT m.id FROM movies m WHERE (m.trailer_url IS NULL OR TRIM(m.trailer_url)='') AND m.release_date >= date('now','-14 days') AND NOT EXISTS(SELECT 1 FROM site_settings s WHERE s.key='trailer_checked_movie:'||m.id AND CAST(s.value AS INTEGER) > CAST(strftime('%s','now') AS INTEGER)*1000-7*86400000) ORDER BY COALESCE(m.popularity,0) DESC,m.release_date ASC LIMIT 250").all();
  const added=results.map(x=>x.id).filter(id=>!queued.has(id));
@@ -206,7 +213,7 @@ async function startTrailerBackfill(env){
  if(!env.TMDB_API_KEY)throw new Error("TMDB_API_KEY Secret সেট করা নেই।");
  const db=env.DB,existing=await trailerBackfillStatus(db);
  if(existing.remaining>0)return existing;
- const {results=[]}=await db.prepare("SELECT id FROM movies ORDER BY title").all();
+ const {results=[]}=await db.prepare("SELECT id FROM movies WHERE release_date >= date('now','-14 days') ORDER BY COALESCE(popularity,0) DESC,release_date ASC").all();
  const ids=results.map(x=>x.id);
  const status={total:ids.length,processed:0,updated:0,not_found:0,failed:0,started_at:new Date().toISOString(),completed:ids.length===0};
  await db.batch([
