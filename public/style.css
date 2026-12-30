@@ -892,14 +892,14 @@ body{font-family:Arial,system-ui,sans-serif}
 .catalogue-pagination[hidden]{display:none}
 .pagination-summary{display:flex;justify-content:space-between;gap:12px;margin-bottom:13px;color:#aeb8ca;font-size:12px}
 .pagination-summary b{color:#fff;font-weight:900}
-.pagination-controls{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:7px}
+.pagination-controls{display:flex;justify-content:center;align-items:center;flex-wrap:nowrap;white-space:nowrap;gap:clamp(3px,.55vw,8px);width:100%;overflow:hidden}.pagination-controls button{flex:0 0 auto}
 .pagination-controls button{display:grid;place-items:center;min-width:39px;height:39px;padding:0 10px;border:1px solid #343b4d;border-radius:11px;background:linear-gradient(145deg,#242b3a,#151a25);color:#e8edf7;font:800 13px Manrope,system-ui,sans-serif;cursor:pointer;transition:background .18s,border-color .18s,transform .18s}
 .pagination-controls button:hover:not(:disabled){border-color:#ff536e;background:#34202c;transform:translateY(-1px)}
 .pagination-controls button.active{border-color:#ff536e;background:linear-gradient(135deg,#ff536e,#d92749);color:#fff;box-shadow:0 5px 16px #ff405d35}
 .pagination-controls button:disabled{opacity:.3;cursor:not-allowed}
 .pagination-controls .page-arrow{font-size:22px;line-height:1}
 .page-ellipsis{padding:0 3px;color:#78849a;font-weight:800}
-@media(max-width:480px){.catalogue-pagination{margin-top:22px;padding:13px 9px;border-radius:14px}.pagination-summary{font-size:10px}.pagination-controls{gap:5px}.pagination-controls button{min-width:34px;height:36px;padding:0 7px;border-radius:9px;font-size:12px}}
+@media(max-width:480px){.catalogue-pagination{margin-top:22px;padding:11px 7px;border-radius:14px}.pagination-summary{font-size:10px;gap:6px}.pagination-controls{gap:3px;flex-wrap:nowrap;justify-content:center}.pagination-controls button{min-width:27px;width:27px;height:30px;padding:0 2px;border-radius:7px;font-size:11px}.pagination-controls .page-arrow{min-width:29px;width:29px;height:30px;font-size:19px}.page-ellipsis{padding:0 1px;font-size:11px}}@media(min-width:481px) and (max-width:900px){.pagination-controls button{min-width:34px;height:35px;padding:0 6px;font-size:12px}}@media(min-width:1601px){.catalogue-pagination{width:min(100%,1180px);padding:22px 26px}.pagination-controls button{min-width:48px;height:48px;font-size:15px}.pagination-controls .page-arrow{font-size:27px}.pagination-summary{font-size:14px}}
 /* Release date is a distinct, bold fact in every movie detail panel. */
 #movieDetail .detail-release-date{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:13px 0 17px;padding:11px 14px;width:fit-content;max-width:100%;border:1px solid rgba(255,83,110,.48);border-radius:12px;background:linear-gradient(110deg,rgba(255,64,93,.18),rgba(255,255,255,.045));box-shadow:0 7px 22px rgba(0,0,0,.2)}
 #movieDetail .detail-release-date span{color:#ff9aaa;font-size:10px;font-weight:900;letter-spacing:.14em}
