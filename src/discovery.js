@@ -18,7 +18,7 @@ const PRE_1990_CLASSICS=[
  ["The Princess Bride",1987],["Cinema Paradiso",1988],["Die Hard",1988],["My Neighbor Totoro",1988]
 ];
 function discoveryYears(){const current=new Date().getUTCFullYear();return Array.from({length:Math.max(0,current-FIRST_CATALOG_YEAR+1)},(_,i)=>FIRST_CATALOG_YEAR+i)}
-const langLabel={hi:"Hindi",bn:"Bangla",en:"English",ta:"Tamil",te:"Telugu",ml:"Malayalam",kn:"Kannada",pa:"Punjabi",ur:"Urdu",ko:"Korean",ja:"Japanese",zh:"Chinese",es:"Spanish",fr:"French"};
+const langLabel={hi:"Hindi",bn:"Bangla",en:"Hollywood",ta:"Tamil",te:"Telugu",ml:"Malayalam",kn:"Kannada",pa:"Punjabi",ur:"Urdu",ko:"Korean",ja:"Japanese",zh:"Chinese",es:"Spanish",fr:"French"};
 const id=()=>crypto.randomUUID();
 const clean=(v,n=4000)=>typeof v==="string"?v.trim().slice(0,n):"";
 function category(lang){return langLabel[lang]||"International"}
@@ -110,6 +110,8 @@ export async function runUpcomingMovieDiscovery(env){
    "&primary_release_date.lte="+until+"&include_adult=false";
   await collect(path,"language-"+language);
  }
+ // English-language releases may be distributed outside the US region; also query globally.
+ await collect("/discover/movie?sort_by=popularity.desc&with_original_language=en&primary_release_date.gte="+fromDate+"&primary_release_date.lte="+until+"&include_adult=false","language-en-global");
  const allowed=[];
  for(const movie of candidates.values()){
   const blocked=await db.prepare("SELECT key FROM site_settings WHERE key=? LIMIT 1").bind("deleted_movie_tmdb:"+String(movie.id)).first();
