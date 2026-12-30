@@ -101,6 +101,7 @@ runTrailerBackfillButton?.addEventListener("click",async()=>{
  finally{runTrailerBackfillButton.disabled=false;await refreshTrailerBackfillStatus()}
 });
 refreshTrailerBackfillStatus();
+setInterval(refreshTrailerBackfillStatus,30000);
 
 
 
