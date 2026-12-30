@@ -171,13 +171,21 @@ function selectTrailer(detail,movie){
 async function youtubeTrailerIsPublic(key){
  try{const u="https://www.youtube.com/oembed?format=json&url="+encodeURIComponent("https://www.youtube.com/watch?v="+key);const r=await fetch(u,{headers:{accept:"application/json"},signal:AbortSignal.timeout(5000)});return r.ok}catch{return false}
 }
+function youtubeKeyFromUrl(value){
+ try{const u=new URL(String(value||""));const host=u.hostname.toLowerCase().replace(/^www\\./,"");if(host==="youtu.be")return u.pathname.split("/").filter(Boolean)[0]||null;if(host.endsWith("youtube.com")||host==="youtube-nocookie.com"){if(u.pathname==="/watch")return u.searchParams.get("v");const parts=u.pathname.split("/").filter(Boolean);if(["embed","shorts","live","v"].includes(parts[0]))return parts[1]||null}}catch{}return null
+}
+async function existingTrailerWorks(value){const videoKey=youtubeKeyFromUrl(value);if(!videoKey)return false;return await youtubeTrailerIsPublic(videoKey)}
 async function findPublicTrailer(movie,key){
- const searchPath="/search/movie?query="+encodeURIComponent(movie.title)+(movie.release_year?"&year="+encodeURIComponent(movie.release_year):"");
- const search=await trailerTmdb(searchPath,key),match=matchMovieResult(search.results,movie);if(!match)return null;
- const detail=await trailerTmdb("/movie/"+match.id+"?append_to_response=videos",key);
+ let detail=null;
+ if(movie.tmdb_id){try{const candidate=await trailerTmdb("/movie/"+encodeURIComponent(movie.tmdb_id)+"?append_to_response=videos",key);if(candidate?.id)detail=candidate}catch{}}
+ if(!detail){
+  const searchPath="/search/movie?query="+encodeURIComponent(movie.title)+(movie.release_year?"&year="+encodeURIComponent(movie.release_year):"");
+  const search=await trailerTmdb(searchPath,key),match=matchMovieResult(search.results,movie);if(!match)return null;
+  detail=await trailerTmdb("/movie/"+match.id+"?append_to_response=videos",key);
+ }
  const videos=(detail.videos?.results||[]).filter(v=>v.site==="YouTube"&&v.type==="Trailer"&&v.key);
  const selected=selectTrailer(detail,movie);const ordered=selected?[...videos.filter(v=>v.key===selected),...videos.filter(v=>v.key!==selected)]:videos;
- for(const video of ordered.slice(0,4))if(await youtubeTrailerIsPublic(video.key))return "https://www.youtube.com/watch?v="+video.key;
+ for(const video of ordered.slice(0,6))if(await youtubeTrailerIsPublic(video.key))return "https://www.youtube.com/watch?v="+video.key;
  return null;
 }
 async function trailerBackfillStatus(db){
@@ -197,7 +205,7 @@ async function enqueueMissingTrailers(env){
   await writeSetting(db,"cinextrx_trailer_queue_scope_v2","1");
  }
  const queued=new Set(Array.isArray(queue)?queue:[]);
- const {results=[]}=await db.prepare("SELECT m.id FROM movies m WHERE (m.trailer_url IS NULL OR TRIM(m.trailer_url)='') AND m.release_date >= date('now','-14 days') AND NOT EXISTS(SELECT 1 FROM site_settings s WHERE s.key='trailer_checked_movie:'||m.id AND CAST(s.value AS INTEGER) > CAST(strftime('%s','now') AS INTEGER)*1000-7*86400000) ORDER BY COALESCE(m.popularity,0) DESC,m.release_date ASC LIMIT 250").all();
+ const {results=[]}=await db.prepare("SELECT m.id FROM movies m WHERE NOT EXISTS(SELECT 1 FROM site_settings s WHERE s.key='trailer_checked_movie:'||m.id AND CAST(s.value AS INTEGER) > CAST(strftime('%s','now') AS INTEGER)*1000-7*86400000) ORDER BY CASE WHEN m.trailer_url IS NULL OR TRIM(m.trailer_url)='' THEN 0 ELSE 1 END,COALESCE(m.popularity,0) DESC,m.created_at ASC LIMIT 250").all();
  const added=results.map(x=>x.id).filter(id=>!queued.has(id));
  if(!added.length)return trailerBackfillStatus(db);
  queue=[...queue,...added];
@@ -213,7 +221,7 @@ async function startTrailerBackfill(env){
  if(!env.TMDB_API_KEY)throw new Error("TMDB_API_KEY Secret সেট করা নেই।");
  const db=env.DB,existing=await trailerBackfillStatus(db);
  if(existing.remaining>0)return existing;
- const {results=[]}=await db.prepare("SELECT id FROM movies WHERE release_date >= date('now','-14 days') ORDER BY COALESCE(popularity,0) DESC,release_date ASC").all();
+ const {results=[]}=await db.prepare("SELECT id FROM movies ORDER BY CASE WHEN trailer_url IS NULL OR TRIM(trailer_url)='' THEN 0 ELSE 1 END,COALESCE(popularity,0) DESC,created_at ASC").all();
  const ids=results.map(x=>x.id);
  const status={total:ids.length,processed:0,updated:0,not_found:0,failed:0,started_at:new Date().toISOString(),completed:ids.length===0};
  await db.batch([
@@ -228,7 +236,7 @@ async function runTrailerBackfill(env,limit=10){
  try{queue=JSON.parse(raw||"[]")}catch{}
  if(queue.length){
   const marks=queue.map(()=>"?").join(",");
-  const {results:eligible=[]}=await db.prepare("SELECT id FROM movies WHERE id IN ("+marks+") AND release_date >= date('now','-14 days')").bind(...queue).all();
+  const {results:eligible=[]}=await db.prepare("SELECT id FROM movies WHERE id IN ("+marks+")").bind(...queue).all();
   const keep=new Set(eligible.map(x=>x.id));
   queue=queue.filter(id=>keep.has(id));
   await db.prepare("UPDATE site_settings SET value=? WHERE key=?").bind(JSON.stringify(queue),TRAILER_BACKFILL_QUEUE).run();
@@ -237,17 +245,17 @@ async function runTrailerBackfill(env,limit=10){
  if(!queue.length)return status;
  const batch=queue.slice(0,Math.max(1,Math.min(10,Number(limit)||10))),outcomes=await Promise.all(batch.map(async movieId=>{
   try{
-   const movie=await db.prepare("SELECT id,title,release_year,category,original_language FROM movies WHERE id=?").bind(movieId).first();
+   const movie=await db.prepare("SELECT id,title,release_year,category,original_language,tmdb_id,trailer_url FROM movies WHERE id=?").bind(movieId).first();
    if(!movie)return "not_found";
+   if(await existingTrailerWorks(movie.trailer_url))return "valid";
    const trailer=await findPublicTrailer(movie,env.TMDB_API_KEY);
    if(!trailer)return "not_found";
-   // Deliberately update only trailer_url. Do not touch updated_at, source links,
-   // Play/Download URLs, showcase ranking fields, or site settings.
+   // Replace only a missing or unavailable trailer. All other movie fields stay untouched.
    await db.prepare("UPDATE movies SET trailer_url=? WHERE id=?").bind(trailer,movieId).run();
    return "updated";
   }catch{return "failed"}
  }));
- const next=queue.slice(batch.length),nextStatus={...status,processed:Number(status.processed||0)+batch.length,updated:Number(status.updated||0)+outcomes.filter(x=>x==="updated").length,not_found:Number(status.not_found||0)+outcomes.filter(x=>x==="not_found").length,failed:Number(status.failed||0)+outcomes.filter(x=>x==="failed").length,completed:next.length===0,finished_at:next.length===0?new Date().toISOString():null};
+ const next=queue.slice(batch.length),nextStatus={...status,processed:Number(status.processed||0)+batch.length,updated:Number(status.updated||0)+outcomes.filter(x=>x==="updated").length,valid:Number(status.valid||0)+outcomes.filter(x=>x==="valid").length,not_found:Number(status.not_found||0)+outcomes.filter(x=>x==="not_found").length,failed:Number(status.failed||0)+outcomes.filter(x=>x==="failed").length,completed:next.length===0,finished_at:next.length===0?new Date().toISOString():null};
  const markerWrites=outcomes.flatMap((outcome,index)=>outcome==="failed"?[]:[db.prepare("INSERT INTO site_settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").bind("trailer_checked_movie:"+batch[index],String(Date.now()))]);
  await db.batch([
   db.prepare("UPDATE site_settings SET value=? WHERE key=?").bind(JSON.stringify(next),TRAILER_BACKFILL_QUEUE),
