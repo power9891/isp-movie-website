@@ -48,7 +48,7 @@ export async function runMovieDiscovery(env,force=false){
 
 const TRAILER_BACKFILL_QUEUE="cinextrx_trailer_backfill_queue";
 const TRAILER_BACKFILL_STATUS="cinextrx_trailer_backfill_status";
-function trailerNorm(value){return String(value||"").normalize("NFKD").toLowerCase().replace(/[^\\p{L}\\p{N}]+/gu," ").trim().replace(/\s+/g," ")}
+function trailerNorm(value){return String(value||"").normalize("NFKD").toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim().replace(/\s+/g," ")}
 async function readSetting(db,key){const row=await db.prepare("SELECT value FROM site_settings WHERE key=?").bind(key).first();return row?.value||null}
 async function writeSetting(db,key,value){await db.prepare("INSERT INTO site_settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").bind(key,value).run()}
 function matchMovieResult(results,movie){
