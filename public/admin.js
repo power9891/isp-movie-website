@@ -60,8 +60,16 @@ setInterval(refreshConnectorStatus,15000);
 const discoveryStatus=$("#discoveryStatus"),syncDiscovery=$("#syncDiscovery");
 async function refreshDiscoveryStatus(){
  if(!discoveryStatus)return;
- try{const d=await api("/api/admin/discovery/status");const summary=d.summary;discoveryStatus.textContent=!d.configured?"TMDB API Key সেট করা হয়নি। Cloudflare Worker Secret TMDB_API_KEY যোগ করতে হবে.":summary?"TMDB সংযুক্ত · শেষ Sync: "+new Date(d.last_sync).toLocaleString()+" · মুভি "+summary.synced+" · বিস্তারিত বাকি "+d.queue_remaining:"TMDB সংযুক্ত · এখনো Sync হয়নি।"}
- catch(e){discoveryStatus.textContent="Discovery status পাওয়া যায়নি: "+e.message}
+ try{
+  const d=await api("/api/admin/discovery/status"),p=d.progress;
+  if(!d.configured){discoveryStatus.textContent="TMDB API Key সেট করা হয়নি। Cloudflare Worker Secret TMDB_API_KEY যোগ করতে হবে।";return}
+  if(p){
+   const pct=p.total_years?Math.min(100,Math.round((Number(p.completed_years||0)/Number(p.total_years))*100)):0;
+   const state=p.status==="complete"?"সম্পন্ন": "চলমান";
+   discoveryStatus.textContent="ক্যাটালগ "+state+" · বছর "+Number(p.completed_years||0)+"/"+Number(p.total_years||0)+" ("+pct+"%) · সর্বশেষ ব্যাচ: "+(p.current_year||p.next_year||"—")+" · এই ব্যাচে "+Number(p.last_batch_found||0)+"টি · মোট পাওয়া "+Number(p.found_total||0)+" · TMDB পোস্ট "+Number(d.tmdb_movies||0)+" · বিস্তারিত বাকি "+Number(d.queue_remaining||0)+" · শেষ কাজ: "+(p.last_batch_at?new Date(p.last_batch_at).toLocaleString():"এখনো শুরু হয়নি");
+  }else if(d.summary){discoveryStatus.textContent="TMDB সংযুক্ত · শেষ Sync: "+new Date(d.last_sync).toLocaleString()+" · মুভি "+Number(d.tmdb_movies||d.summary.synced||0)+" · বিস্তারিত বাকি "+d.queue_remaining+" · ক্যাটালগ ব্যাচ শুরু হয়নি।"}
+  else discoveryStatus.textContent="TMDB সংযুক্ত · ক্যাটালগ এখনো শুরু হয়নি। Sync চাপুন।";
+ }catch(e){discoveryStatus.textContent="Discovery status পাওয়া যায়নি: "+e.message}
 }
 syncDiscovery?.addEventListener("click",async()=>{
  syncDiscovery.disabled=true;discoveryStatus.textContent="TMDB থেকে মুভির তথ্য সংগ্রহ হচ্ছে…";
@@ -70,6 +78,7 @@ syncDiscovery?.addEventListener("click",async()=>{
  finally{syncDiscovery.disabled=false;await refreshDiscoveryStatus()}
 });
 refreshDiscoveryStatus();
+setInterval(refreshDiscoveryStatus,30000);
 
 const trailerBackfillStatus=$("#trailerBackfillStatus"),runTrailerBackfillButton=$("#runTrailerBackfill");
 function showTrailerBackfillStatus(d){
