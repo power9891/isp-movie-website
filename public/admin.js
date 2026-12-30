@@ -71,6 +71,30 @@ syncDiscovery?.addEventListener("click",async()=>{
 });
 refreshDiscoveryStatus();
 
+const trailerBackfillStatus=$("#trailerBackfillStatus"),runTrailerBackfillButton=$("#runTrailerBackfill");
+function showTrailerBackfillStatus(d){
+ if(!trailerBackfillStatus)return;
+ if(!d.configured){trailerBackfillStatus.textContent="TMDB API Key পাওয়া যায়নি। Cloudflare Worker Secret TMDB_API_KEY পরীক্ষা করুন।";return}
+ trailerBackfillStatus.textContent="মোট "+Number(d.total||0)+" · পরীক্ষা হয়েছে "+Number(d.processed||0)+" · Trailer আপডেট "+Number(d.updated||0)+" · পাওয়া যায়নি "+Number(d.not_found||0)+" · ত্রুটি "+Number(d.failed||0)+" · বাকি "+Number(d.remaining||0)+(d.completed?" · সম্পন্ন":"");
+}
+async function refreshTrailerBackfillStatus(){if(!trailerBackfillStatus)return;try{showTrailerBackfillStatus(await api("/api/admin/trailers/backfill/status"))}catch(e){trailerBackfillStatus.textContent="Trailer status পাওয়া যায়নি: "+e.message}}
+runTrailerBackfillButton?.addEventListener("click",async()=>{
+ if(!confirm("সব Movie Post-এর Trailer TMDB থেকে খুঁজে আপডেট করব? শুধু trailer_url বদলাবে; অন্য সেটিংস ও Play/Download লিংক অপরিবর্তিত থাকবে।"))return;
+ runTrailerBackfillButton.disabled=true;
+ try{
+  let state=await api("/api/admin/trailers/backfill/start",{method:"POST",body:"{}"});
+  showTrailerBackfillStatus({...state,configured:true});
+  while(Number(state.remaining||0)>0){
+   state=await api("/api/admin/trailers/backfill/run",{method:"POST",body:"{}"});
+   showTrailerBackfillStatus({...state,configured:true});
+  }
+  trailerBackfillStatus.textContent="Trailer repair সম্পন্ন · মোট "+Number(state.total||0)+" · আপডেট "+Number(state.updated||0)+" · পাওয়া যায়নি "+Number(state.not_found||0)+" · ত্রুটি "+Number(state.failed||0);
+ }catch(e){trailerBackfillStatus.textContent="কাজ সম্পন্ন হয়নি: "+e.message}
+ finally{runTrailerBackfillButton.disabled=false;await refreshTrailerBackfillStatus()}
+});
+refreshTrailerBackfillStatus();
+
+
 
 // Quick Video Link: attach a video URL without opening the full movie editor.
 (function(){
