@@ -1,8 +1,22 @@
 const API="https://api.themoviedb.org/3";
 const IMAGE="https://image.tmdb.org/t/p/w500";
 const LISTS=["popular","upcoming","now_playing","top_rated"];
-const FIRST_CATALOG_YEAR=2012;
+const FIRST_CATALOG_YEAR=1990;
 const DISCOVERY_PAGES_PER_YEAR=2;
+// Curated pre-1990 classics: search TMDB by title and release year so these
+// landmark films remain discoverable even when they fall outside yearly pages.
+const PRE_1990_CLASSICS=[
+ ["Mother India",1957],["Pather Panchali",1955],["Aparajito",1956],["Mughal-e-Azam",1960],
+ ["Guide",1965],["Anand",1971],["Sholay",1975],["Deewaar",1975],["Amar Akbar Anthony",1977],
+ ["Don",1978],["Gol Maal",1979],["Umrao Jaan",1981],["Jaane Bhi Do Yaaro",1983],
+ ["Saaransh",1984],["Maine Pyar Kiya",1989],["Casablanca",1942],["The Wizard of Oz",1939],
+ ["It's a Wonderful Life",1946],["12 Angry Men",1957],["The Bridge on the River Kwai",1957],
+ ["Psycho",1960],["The Sound of Music",1965],["2001: A Space Odyssey",1968],
+ ["The Godfather",1972],["The Godfather Part II",1974],["Jaws",1975],["Rocky",1976],
+ ["Star Wars",1977],["Alien",1979],["The Shining",1980],["E.T. the Extra-Terrestrial",1982],
+ ["Blade Runner",1982],["Scarface",1983],["Back to the Future",1985],["Aliens",1986],
+ ["The Princess Bride",1987],["Cinema Paradiso",1988],["Die Hard",1988],["My Neighbor Totoro",1988]
+];
 function discoveryYears(){const current=new Date().getUTCFullYear();return Array.from({length:Math.max(0,current-FIRST_CATALOG_YEAR+1)},(_,i)=>FIRST_CATALOG_YEAR+i)}
 const langLabel={hi:"Hindi",bn:"Bangla",en:"English",ta:"Tamil",te:"Telugu",ml:"Malayalam",kn:"Kannada",pa:"Punjabi",ur:"Urdu",ko:"Korean",ja:"Japanese",zh:"Chinese",es:"Spanish",fr:"French"};
 const id=()=>crypto.randomUUID();
@@ -35,17 +49,20 @@ export async function runMovieDiscovery(env,force=false){
  const years=discoveryYears();const groups={},candidates=new Map();
  for(const list of LISTS){const data=await tmdb("/movie/"+list,key);groups[list]=data.results||[];for(const m of groups[list])candidates.set(m.id,m)}
  for(const year of years){groups[String(year)]=[];for(let page=1;page<=DISCOVERY_PAGES_PER_YEAR;page++){const data=await tmdb("/discover/movie?sort_by=popularity.desc&primary_release_year="+year+"&vote_count.gte=50&vote_average.gte=6.5&include_adult=false&page="+page,key);for(const m of data.results||[]){groups[String(year)].push(m);candidates.set(m.id,m)}}}
+ groups.classics=[];
+ const classicResults=await Promise.all(PRE_1990_CLASSICS.map(async ([title,year])=>{try{const data=await tmdb("/search/movie?query="+encodeURIComponent(title)+"&year="+year,key);const exact=(data.results||[]).find(m=>Number(String(m.release_date||"").slice(0,4))===year&&(String(m.title||"").toLowerCase()===title.toLowerCase()||String(m.original_title||"").toLowerCase()===title.toLowerCase()));return exact||(data.results||[]).find(m=>Number(String(m.release_date||"").slice(0,4))===year)||null}catch{return null}}));
+ for(const movie of classicResults){if(movie){groups.classics.push(movie);candidates.set(movie.id,movie)}}
  const allowedCandidates=[];for(const candidate of candidates.values()){const blocked=await db.prepare("SELECT key FROM site_settings WHERE key=? LIMIT 1").bind("deleted_movie_tmdb:"+String(candidate.id)).first();if(!blocked)allowedCandidates.push(candidate)}const basicStatements=allowedCandidates.map(m=>{const basic={...m,genres:(m.genre_ids||[]).map(x=>genreMap.get(x)).filter(Boolean)};return upsertMovie(db,basic,basic,"list")}).filter(Boolean);
  for(let i=0;i<basicStatements.length;i+=80)await db.batch(basicStatements.slice(i,i+80));
  const priorityIds=new Set();
  const take=(name,limit)=>{let n=0;for(const m of groups[name]||[]){if(priorityIds.has(m.id))continue;priorityIds.add(m.id);if(++n>=limit)break}};
- take("popular",5);take("upcoming",5);take("now_playing",4);take("top_rated",4);for(const year of years)take(String(year),2);
+ take("popular",5);take("upcoming",5);take("now_playing",4);take("top_rated",4);take("classics",PRE_1990_CLASSICS.length);for(const year of years)take(String(year),2);
  const queueStatements=[...candidates.values()].map(m=>db.prepare("INSERT INTO movie_metadata_queue(tmdb_id,priority,status,attempts) VALUES(?,?, 'queued',0) ON CONFLICT(tmdb_id) DO UPDATE SET priority=MIN(movie_metadata_queue.priority,excluded.priority),status='queued',attempts=0,last_error=NULL").bind(String(m.id),priorityIds.has(m.id)?0:1));
  for(let i=0;i<queueStatements.length;i+=80)await db.batch(queueStatements.slice(i,i+80));
  const stamp=new Date().toISOString();
  await db.prepare("INSERT INTO site_settings(key,value) VALUES('tmdb_last_sync_at',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").bind(stamp).run();
  await db.prepare("INSERT INTO site_settings(key,value) VALUES('tmdb_last_sync_summary',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").bind(JSON.stringify({synced:candidates.size,queued:candidates.size,at:stamp})).run();
- return {ok:true,synced:candidates.size,queued:candidates.size,total:candidates.size,years:{from:FIRST_CATALOG_YEAR,to:new Date().getUTCFullYear()},historical_pages_per_year:DISCOVERY_PAGES_PER_YEAR,at:stamp};
+ return {ok:true,synced:candidates.size,queued:candidates.size,total:candidates.size,years:{from:FIRST_CATALOG_YEAR,to:new Date().getUTCFullYear()},historical_pages_per_year:DISCOVERY_PAGES_PER_YEAR,pre_1990_classics_found:groups.classics.length,at:stamp};
 }
 
 
