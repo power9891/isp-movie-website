@@ -115,7 +115,7 @@ setInterval(refreshTrailerBackfillStatus,30000);
  manager.parentNode.insertBefore(box,manager);
  const select=box.querySelector("#quickVideoMovie"),search=box.querySelector("#quickVideoSearch"),url=box.querySelector("#quickVideoUrl"),msg=box.querySelector("#quickVideoMessage"),save=box.querySelector("#quickVideoSave");
  function populate(){
-  const items=(movieList?._items||[]).filter(m=>String(m.title||"").toLowerCase().includes(search.value.trim().toLowerCase())),chosen=select.value;
+  const items=(movieList?._items||[]).filter(m=>!String(m.play_url||"").trim()&&String(m.title||"").toLowerCase().includes(search.value.trim().toLowerCase())),chosen=select.value;
   select.innerHTML='<option value="">মুভি নির্বাচন করুন</option>'+items.map(m=>'<option value="'+movieEsc(m.id)+'">'+movieEsc(m.title)+(m.release_year?' ('+movieEsc(m.release_year)+')':'')+'</option>').join("");
   if(items.some(m=>m.id===chosen))select.value=chosen;
  }
@@ -129,7 +129,7 @@ setInterval(refreshTrailerBackfillStatus,30000);
   save.disabled=true;msg.textContent="লিংক সেভ হচ্ছে…";
   try{
    await api("/api/admin/movies/"+encodeURIComponent(id),{method:"PUT",body:JSON.stringify({title:m.title,release_year:m.release_year??"",category:m.category??"",poster_url:m.poster_url??"",description:m.description??"",source_key:m.source_key??"",video_url:value})});
-   msg.textContent="সফল! Play ও Download—দুটির লিংক আপডেট হয়েছে।";url.value="";await loadMovies();select.value=id;
+   msg.textContent="সফল! Play ও Download লিংক সেভ হয়েছে। মুভিটি Quick Video Link তালিকা থেকে সরানো হয়েছে।";url.value="";await loadMovies();populate();select.value="";
   }catch(e){msg.textContent="সেভ হয়নি: "+e.message}
   finally{save.disabled=false}
  }
