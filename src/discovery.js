@@ -92,7 +92,7 @@ export async function runUpcomingMovieDiscovery(env){
     const data=await tmdb(path+(path.includes("?")?"&":"?")+"page="+page,key);
     for(const movie of data.results||[]){
      const date=String(movie.release_date||"").slice(0,10);
-     if(movie.id&&/^\\d{4}-\\d{2}-\\d{2}$/.test(date)&&date>=fromDate&&date<=until)candidates.set(movie.id,movie);
+     if(movie.id&&/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(date)&&date>=fromDate&&date<=until)candidates.set(movie.id,movie);
     }
    }catch(error){errors.push(label+":"+page)}
   }
