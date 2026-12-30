@@ -909,3 +909,30 @@ body{font-family:Arial,system-ui,sans-serif}
 
 /* CINESTRX polished English-only footer */
 .site-footer{margin-top:54px;padding:0 clamp(18px,5vw,72px);border-top:1px solid rgba(255,255,255,.1);background:linear-gradient(120deg,rgba(255,255,255,.035),rgba(255,255,255,.008) 55%,rgba(255,64,93,.055))}.footer-inner{width:min(100%,1440px);min-height:112px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:22px;flex-wrap:wrap}.footer-brand-block{display:flex;flex-direction:column;gap:5px}.site-footer .footer-brand{font-size:17px;letter-spacing:.2em;color:#fff}.footer-tagline{color:#9da8bb;font-size:11px;letter-spacing:.035em}.footer-links{display:flex;align-items:center;gap:11px;color:#c5cada;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}.footer-links i{color:#ff536e;font-style:normal}.site-footer .footer-credit{color:#778297;font-size:10px;letter-spacing:.04em}@media(max-width:600px){.site-footer{margin-top:38px;padding:16px 18px}.footer-inner{min-height:unset;justify-content:center;text-align:center;gap:12px;flex-direction:column}.footer-brand-block{align-items:center}.footer-links{gap:8px;font-size:10px}.site-footer .footer-credit{font-size:10px}}
+
+
+/* Final catalogue cleanup: retain the visible range, hide any movie-total counter. */
+.pagination-summary{justify-content:center!important;text-align:center!important;margin:0 0 13px!important}
+.pagination-summary .total-count,.pagination-summary .movie-count,.pagination-summary [data-total-count],.catalogue-total-count{display:none!important}
+
+/* CINESTRX footer — refined, English-only brand finish. */
+.site-footer{position:relative;isolation:isolate;overflow:hidden;margin-top:58px;padding:25px clamp(18px,5vw,76px);border-top:1px solid rgba(255,255,255,.12);background:radial-gradient(ellipse at 12% 0%,rgba(255,56,91,.16),transparent 38%),linear-gradient(115deg,#111522 0%,#0b0d14 52%,#15101a 100%)}
+.site-footer:before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:linear-gradient(180deg,#ff6b82,#e51e48 55%,transparent)}
+.site-footer:after{content:"";position:absolute;z-index:-1;right:8%;top:-95px;width:230px;height:230px;border:1px solid rgba(255,255,255,.055);border-radius:50%;box-shadow:0 0 0 28px rgba(255,255,255,.018),0 0 0 58px rgba(255,255,255,.012)}
+.footer-inner{position:relative;width:min(100%,1440px);min-height:116px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap}
+.footer-brand-block{display:flex;flex-direction:column;gap:5px}
+.site-footer .footer-brand{font-size:20px;font-weight:900;letter-spacing:.22em;color:#fff;text-shadow:0 4px 20px rgba(255,60,90,.22)}
+.footer-tagline{color:#d2d6e2;font-size:12px;font-weight:700;letter-spacing:.025em}
+.footer-description{color:#8994a9;font-size:10px;font-weight:800;letter-spacing:.2em;text-transform:uppercase}
+.footer-links{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:13px;padding:12px 17px;border:1px solid rgba(255,255,255,.09);border-radius:999px;background:rgba(255,255,255,.035);color:#e1e5ef;font-size:10px;font-weight:800;letter-spacing:.09em;text-transform:uppercase}
+.footer-links i{color:#ff607b;font-style:normal;font-size:12px}
+.site-footer .footer-credit{display:flex;flex-direction:column;gap:5px;align-items:flex-end;color:#929caf;font-size:10px;letter-spacing:.035em;text-align:right}
+.footer-credit-title{color:#ff8296;font-size:9px;font-weight:900;letter-spacing:.18em}
+@media(max-width:650px){
+ .site-footer{margin-top:42px;padding:25px 18px 22px}
+ .footer-inner{min-height:0;flex-direction:column;justify-content:center;gap:17px;text-align:center}
+ .footer-brand-block{align-items:center}
+ .site-footer .footer-brand{font-size:19px}
+ .footer-links{width:100%;box-sizing:border-box;gap:8px;padding:11px 8px;font-size:9px;letter-spacing:.055em}
+ .site-footer .footer-credit{align-items:center;text-align:center}
+}
