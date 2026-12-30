@@ -6,7 +6,7 @@ const langLabel={hi:"Hindi",bn:"Bangla",en:"English"};
 const id=()=>crypto.randomUUID();
 const clean=(v,n=4000)=>typeof v==="string"?v.trim().slice(0,n):"";
 function category(lang){return langLabel[lang]||"International"}
-async function tmdb(path,key){const u=new URL(API+path);u.searchParams.set("api_key",key);u.searchParams.set("language","en-US");u.searchParams.set("include_video_language","hi,en,null");const r=await fetch(u,{headers:{accept:"application/json"},signal:AbortSignal.timeout(12000)});if(!r.ok)throw new Error("TMDB API returned HTTP "+r.status);return r.json()}
+async function tmdb(path,key){const u=new URL(API+path);u.searchParams.set("api_key",key);u.searchParams.set("language","en-US");u.searchParams.set("include_video_language","hi,en,bn,null");const r=await fetch(u,{headers:{accept:"application/json"},signal:AbortSignal.timeout(12000)});if(!r.ok)throw new Error("TMDB API returned HTTP "+r.status);return r.json()}
 function upsertMovie(db,m,detail,origin){const credits=detail.credits||{},cast=(credits.cast||[]).slice(0,12).map(x=>({name:clean(x.name,120),character:clean(x.character,120),profile:x.profile_path?IMAGE.replace("/w500","/w185")+x.profile_path:null}));const director=(credits.crew||[]).find(x=>x.job==="Director")?.name||null;const genres=(detail.genres||[]).map(x=>typeof x==="string"?x:x.name).filter(Boolean);const year=Number(String(m.release_date||detail.release_date||"").slice(0,4))||null;const title=clean(m.title||detail.title,200);const lang=detail.original_language||m.original_language||"";const movieCategory=m.category==="Dual Audio"?"Dual Audio":category(lang);if(!title||!detail.id)return false;const fingerprint="tmdb:"+detail.id;const poster=m.poster_path||detail.poster_path;const backdrop=m.backdrop_path||detail.backdrop_path;const videoList=detail.videos?.results||[];const desiredVideoLang=movieCategory==="Dual Audio"?"hi":lang==="hi"?"hi":lang==="en"?"en":lang;const trailer=(videoList.find(v=>v.site==="YouTube"&&v.type==="Trailer"&&v.official&&v.iso_639_1===desiredVideoLang)||videoList.find(v=>v.site==="YouTube"&&v.type==="Trailer"&&v.iso_639_1===desiredVideoLang)||videoList.find(v=>v.site==="YouTube"&&v.type==="Trailer"&&v.official)||videoList.find(v=>v.site==="YouTube"&&v.type==="Trailer"))?.key;const imdbId=detail.external_ids?.imdb_id||null;
 return db.prepare(`INSERT INTO movies(id,title,release_year,category,poster_url,description,play_url,download_url,trailer_url,fingerprint,tmdb_id,imdb_id,original_language,cast_json,director,genres_json,release_date,popularity,vote_average,backdrop_url,source_provider,source_key,metadata_updated_at)
 VALUES(?,?,?,?,?,?,NULL,NULL,?,?,?,?,?,?,?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP)
@@ -44,5 +44,97 @@ export async function runMovieDiscovery(env,force=false){
  await db.prepare("INSERT INTO site_settings(key,value) VALUES('tmdb_last_sync_summary',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").bind(JSON.stringify({synced:candidates.size,queued:candidates.size,at:stamp})).run();
  return {ok:true,synced:candidates.size,queued:candidates.size,total:candidates.size,at:stamp};
 }
-export async function handleMovieDiscovery(req,env,url){const db=env.DB;if(url.pathname==="/api/admin/discovery/status"&&req.method==="GET"){const last=await db.prepare("SELECT value FROM site_settings WHERE key='tmdb_last_sync_at'").first();const summary=await db.prepare("SELECT value FROM site_settings WHERE key='tmdb_last_sync_summary'").first();const queue=await db.prepare("SELECT COUNT(*) AS total FROM movie_metadata_queue WHERE status='queued'").first();return new Response(JSON.stringify({configured:!!env.TMDB_API_KEY,last_sync:last?.value||null,summary:summary?.value?JSON.parse(summary.value):null,queue_remaining:Number(queue?.total)||0,provider:"TMDB"}),{headers:{"content-type":"application/json","cache-control":"no-store"}})}
+
+
+const TRAILER_BACKFILL_QUEUE="cinextrx_trailer_backfill_queue";
+const TRAILER_BACKFILL_STATUS="cinextrx_trailer_backfill_status";
+function trailerNorm(value){return String(value||"").normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g," ").trim().replace(/\s+/g," ")}
+async function readSetting(db,key){const row=await db.prepare("SELECT value FROM site_settings WHERE key=?").bind(key).first();return row?.value||null}
+async function writeSetting(db,key,value){await db.prepare("INSERT INTO site_settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").bind(key,value).run()}
+function matchMovieResult(results,movie){
+ const target=trailerNorm(movie.title);if(!target)return null;
+ const matches=(results||[]).filter(x=>trailerNorm(x.title)===target||trailerNorm(x.original_title)===target);
+ if(!matches.length)return null;
+ const year=Number(movie.release_year)||null;
+ matches.sort((a,b)=>{
+  if(!year)return Number(b.popularity||0)-Number(a.popularity||0);
+  const ay=Number(String(a.release_date||"").slice(0,4))||9999,by=Number(String(b.release_date||"").slice(0,4))||9999;
+  return Math.abs(ay-year)-Math.abs(by-year)||Number(b.popularity||0)-Number(a.popularity||0);
+ });
+ if(year){const candidateYear=Number(String(matches[0].release_date||"").slice(0,4));if(candidateYear&&Math.abs(candidateYear-year)>1)return null}
+ return matches[0];
+}
+function selectTrailer(detail,movie){
+ const videos=(detail.videos?.results||[]).filter(v=>v.site==="YouTube"&&v.type==="Trailer"&&v.key);
+ if(!videos.length)return null;
+ const category=String(movie.category||"").toLowerCase(),lang=String(movie.original_language||"").toLowerCase();
+ const wanted=category.includes("bangla")||category.includes("bengali")?"bn":category.includes("hindi")||category.includes("dual")?"hi":category.includes("english")?"en":lang;
+ videos.sort((a,b)=>{
+  const score=v=>(v.official?20:0)+(v.iso_639_1===wanted?10:0)+(v.iso_639_1==="en"?2:0);
+  return score(b)-score(a);
+ });
+ return videos[0]?.key||null;
+}
+async function youtubeTrailerIsPublic(key){
+ try{const u="https://www.youtube.com/oembed?format=json&url="+encodeURIComponent("https://www.youtube.com/watch?v="+key);const r=await fetch(u,{headers:{accept:"application/json"},signal:AbortSignal.timeout(7000)});return r.ok}catch{return false}
+}
+async function findPublicTrailer(movie,key){
+ const searchPath="/search/movie?query="+encodeURIComponent(movie.title)+(movie.release_year?"&year="+encodeURIComponent(movie.release_year):"");
+ const search=await tmdb(searchPath,key),match=matchMovieResult(search.results,movie);if(!match)return null;
+ const detail=await tmdb("/movie/"+match.id+"?append_to_response=videos",key);
+ const videos=(detail.videos?.results||[]).filter(v=>v.site==="YouTube"&&v.type==="Trailer"&&v.key);
+ const selected=selectTrailer(detail,movie);const ordered=selected?[...videos.filter(v=>v.key===selected),...videos.filter(v=>v.key!==selected)]:videos;
+ for(const video of ordered.slice(0,4))if(await youtubeTrailerIsPublic(video.key))return "https://www.youtube.com/watch?v="+video.key;
+ return null;
+}
+async function trailerBackfillStatus(db){
+ const raw=await readSetting(db,TRAILER_BACKFILL_STATUS);let status={total:0,processed:0,updated:0,not_found:0,failed:0,completed:true};
+ try{if(raw)status={...status,...JSON.parse(raw)}}catch{}
+ const queueRaw=await readSetting(db,TRAILER_BACKFILL_QUEUE);let remaining=0;try{remaining=Array.isArray(JSON.parse(queueRaw||"[]"))?JSON.parse(queueRaw||"[]").length:0}catch{}
+ return {...status,remaining,completed:remaining===0};
+}
+async function startTrailerBackfill(env){
+ if(!env.TMDB_API_KEY)throw new Error("TMDB_API_KEY Secret সেট করা নেই।");
+ const db=env.DB,existing=await trailerBackfillStatus(db);
+ if(existing.remaining>0)return existing;
+ const {results=[]}=await db.prepare("SELECT id FROM movies ORDER BY title").all();
+ const ids=results.map(x=>x.id);
+ const status={total:ids.length,processed:0,updated:0,not_found:0,failed:0,started_at:new Date().toISOString(),completed:ids.length===0};
+ await db.batch([
+  db.prepare("INSERT INTO site_settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").bind(TRAILER_BACKFILL_QUEUE,JSON.stringify(ids)),
+  db.prepare("INSERT INTO site_settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").bind(TRAILER_BACKFILL_STATUS,JSON.stringify(status))
+ ]);
+ return {...status,remaining:ids.length};
+}
+async function runTrailerBackfill(env,limit=5){
+ if(!env.TMDB_API_KEY)throw new Error("TMDB_API_KEY Secret সেট করা নেই।");
+ const db=env.DB,raw=await readSetting(db,TRAILER_BACKFILL_QUEUE);let queue=[];
+ try{queue=JSON.parse(raw||"[]")}catch{}
+ const status=await trailerBackfillStatus(db);
+ if(!queue.length)return status;
+ const batch=queue.slice(0,Math.max(1,Math.min(5,Number(limit)||5))),outcomes=await Promise.all(batch.map(async movieId=>{
+  try{
+   const movie=await db.prepare("SELECT id,title,release_year,category,original_language FROM movies WHERE id=?").bind(movieId).first();
+   if(!movie)return "not_found";
+   const trailer=await findPublicTrailer(movie,env.TMDB_API_KEY);
+   if(!trailer)return "not_found";
+   // Deliberately update only trailer_url. Do not touch updated_at, source links,
+   // Play/Download URLs, showcase ranking fields, or site settings.
+   await db.prepare("UPDATE movies SET trailer_url=? WHERE id=?").bind(trailer,movieId).run();
+   return "updated";
+  }catch{return "failed"}
+ }));
+ const next=queue.slice(batch.length),nextStatus={...status,processed:Number(status.processed||0)+batch.length,updated:Number(status.updated||0)+outcomes.filter(x=>x==="updated").length,not_found:Number(status.not_found||0)+outcomes.filter(x=>x==="not_found").length,failed:Number(status.failed||0)+outcomes.filter(x=>x==="failed").length,completed:next.length===0,finished_at:next.length===0?new Date().toISOString():null};
+ await db.batch([
+  db.prepare("UPDATE site_settings SET value=? WHERE key=?").bind(JSON.stringify(next),TRAILER_BACKFILL_QUEUE),
+  db.prepare("INSERT INTO site_settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").bind(TRAILER_BACKFILL_STATUS,JSON.stringify(nextStatus))
+ ]);
+ return {...nextStatus,remaining:next.length};
+}
+
+export async function handleMovieDiscovery(req,env,url){const db=env.DB;
+if(url.pathname==="/api/admin/trailers/backfill/status"&&req.method==="GET")return new Response(JSON.stringify({configured:!!env.TMDB_API_KEY,...await trailerBackfillStatus(db)}),{headers:{"content-type":"application/json","cache-control":"no-store"}});
+if(url.pathname==="/api/admin/trailers/backfill/start"&&req.method==="POST"){try{return new Response(JSON.stringify(await startTrailerBackfill(env)),{headers:{"content-type":"application/json","cache-control":"no-store"}})}catch(e){return new Response(JSON.stringify({error:e.message||"Trailer backfill could not start"}),{status:503,headers:{"content-type":"application/json"}})}}
+if(url.pathname==="/api/admin/trailers/backfill/run"&&req.method==="POST"){try{return new Response(JSON.stringify(await runTrailerBackfill(env,5)),{headers:{"content-type":"application/json","cache-control":"no-store"}})}catch(e){return new Response(JSON.stringify({error:e.message||"Trailer backfill failed"}),{status:503,headers:{"content-type":"application/json"}})}}
+if(url.pathname==="/api/admin/discovery/status"&&req.method==="GET"){const last=await db.prepare("SELECT value FROM site_settings WHERE key='tmdb_last_sync_at'").first();const summary=await db.prepare("SELECT value FROM site_settings WHERE key='tmdb_last_sync_summary'").first();const queue=await db.prepare("SELECT COUNT(*) AS total FROM movie_metadata_queue WHERE status='queued'").first();return new Response(JSON.stringify({configured:!!env.TMDB_API_KEY,last_sync:last?.value||null,summary:summary?.value?JSON.parse(summary.value):null,queue_remaining:Number(queue?.total)||0,provider:"TMDB"}),{headers:{"content-type":"application/json","cache-control":"no-store"}})}
 if(url.pathname==="/api/admin/discovery/sync"&&req.method==="POST"){if(!env.TMDB_API_KEY)return new Response(JSON.stringify({error:"TMDB_API_KEY secret is not configured in Cloudflare Worker."}),{status:503,headers:{"content-type":"application/json"}});try{const sync=await runMovieDiscovery(env,true);const enrichment=await enrichMovieQueue(env,20);return new Response(JSON.stringify({...sync,enriched:enrichment.done,queued_remaining:enrichment.remaining}),{headers:{"content-type":"application/json","cache-control":"no-store"}})}catch(e){return new Response(JSON.stringify({error:e.message||"Movie discovery failed"}),{status:502,headers:{"content-type":"application/json"}})}}return null}
