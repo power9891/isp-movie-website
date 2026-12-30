@@ -137,11 +137,12 @@ class VlcPlayerActivity : Activity() {
             root.setOnClickListener { showControlsTemporarily() }
 
             val options = arrayListOf("--network-caching=1500", "--http-reconnect", "--avcodec-hw=any")
-            libVlc = LibVLC(this, options)
-            mediaPlayer = MediaPlayer(libVlc).also { player ->
+            val vlc = LibVLC(this, options)
+            libVlc = vlc
+            mediaPlayer = MediaPlayer(vlc).also { player ->
                 player.setVideoTitleDisplay(MediaPlayer.Position.Disable, 0)
                 player.attachViews(videoLayout, null, false, false)
-                val media = Media(libVlc, Uri.parse(url)).apply {
+                val media = Media(vlc, Uri.parse(url)).apply {
                     addOption(":network-caching=1500")
                     addOption(":http-reconnect")
                     setHWDecoderEnabled(true, false)
@@ -204,7 +205,7 @@ class VlcPlayerActivity : Activity() {
             )
         } else {
             window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-            requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+            requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
         }
         showControlsTemporarily()
     }
