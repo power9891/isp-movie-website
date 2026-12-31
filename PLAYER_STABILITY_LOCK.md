@@ -64,3 +64,12 @@ This feature branch only changes the homepage's Upcoming classification in `publ
 - False-positive tradeoff: a phone/tablet browser explicitly configured to emulate a large Android display could also be routed to the TV catalogue.
 - Explicitly unchanged: `public/app.js`, `public/tv.html`, player/trailer/HLS/native-player routing, `apps/android/**`, Android workflows, and APKs.
 - Verification required: Pages build and stability-lock workflow must pass; the user's physical TV must confirm the production homepage now opens the catalogue.
+
+
+## Android TV logical-resolution detection adjustment
+
+- Owner confirmed on 2026-12-31 that both the TV browser and installed CINESTRX TV app still show a black screen after the 1280×720 detector refinement.
+- Change scope: lower only the Android large-screen route threshold in `public/index.html` from 1280×720 to 960×540 logical pixels. This targets Android TV browsers/WebViews that report a reduced logical viewport while retaining an Android user-agent.
+- Tradeoff: some large Android tablets may also use the standalone TV catalogue.
+- Explicitly unchanged: Android app source, APK workflows, `public/app.js`, `public/tv.html`, and all playback routing.
+- Verification required: Pages build and stability-lock check must pass; physical TV browser and installed app display remain unverified until owner confirmation.
