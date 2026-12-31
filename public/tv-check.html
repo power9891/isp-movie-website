@@ -26,7 +26,7 @@ small{color:#aaa}
  js.innerHTML="JavaScript check: <b>RUNNING</b>";
  try {
   var xhr=new XMLHttpRequest();
-  xhr.open("GET","/api/movies?tvcheck=1",true);
+  xhr.open("GET","https://isp-movie-website.power19899891.workers.dev/api/movies?tvcheck=1",true);
   xhr.onreadystatechange=function(){
    if(xhr.readyState!==4)return;
    if(xhr.status<200||xhr.status>=300){status.innerHTML="API HTTP status: "+xhr.status;return;}
