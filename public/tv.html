@@ -1,40 +1,82 @@
 <!doctype html>
-<html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>CINESTRX</title><style type="text/css">
-html,body{margin:0;padding:0;background:#08090e;color:#fff;font-family:Arial,sans-serif}body{padding:18px}
-h1{margin:0;color:#ff405e;font-size:32px}#status{margin:14px 0;color:#ccc;font-size:17px}
-#movies{width:100%;text-align:left}.movie{display:inline-block;vertical-align:top;width:15%;margin:0 1.2% 18px 0;padding:0 0 8px;box-sizing:border-box;background:#171922;border:3px solid #30313b;border-radius:7px;overflow:hidden;color:#fff;text-align:left;cursor:pointer}
-.movie:focus{outline:3px solid #ff405e;border-color:#ff405e}.movie img,.poster-empty{display:block;width:100%;height:220px;background:#252735;object-fit:cover}
-.movie span{display:block;padding:8px;font-size:15px;font-weight:bold;white-space:normal}
-#pages{margin:16px 0}#pages button,#detail button{font-size:18px;padding:12px 18px;margin:5px;background:#ff405e;color:white;border:0;border-radius:5px}
-#detail{display:none;position:fixed;top:0;left:0;right:0;bottom:0;z-index:1000;background:#08090e;padding:20px;overflow:auto}
-#detail.open{display:block}#detail img.poster{width:145px;height:215px;object-fit:cover;float:left;margin:8px 18px 12px 0}
-#detail h2{font-size:28px}#detail p{font-size:18px;line-height:1.5;color:#ddd}
-#video{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:#000;z-index:2000;padding:10px}
-#video.open{display:block}#video video,#video iframe{width:100%;height:85%;background:#000}
-@media(max-width:1100px){.movie{width:18%;margin-right:1.5%}.movie img,.poster-empty{height:200px}}
-@media(max-width:700px){body{padding:10px}.movie{width:30%;margin-right:2%}.movie img,.poster-empty{height:170px}}
-</style></head><body>
-<h1>CINESTRX</h1><div id="status">মুভি তালিকা লোড হচ্ছে…</div><main id="movies"></main><div id="pages"></div>
-<section id="detail"><button type="button" id="detailBack">← ফিরে যান</button><div id="detailBody"></div></section>
-<section id="video"><button type="button" id="videoBack">✕ বন্ধ করুন</button><div id="videoBody"></div></section>
+<html lang="bn">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#08090e"><title>CINESTRX</title>
+<style>
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:#08090e;color:#fff;font-family:Arial,sans-serif}
+.topbar{height:76px;padding:0 4vw;display:flex;align-items:center;gap:38px;background:rgba(8,9,14,.96);position:sticky;top:0;z-index:20;border-bottom:1px solid #ffffff12}
+.brand{font-size:30px;font-weight:900;letter-spacing:2px;color:#ff405e;text-decoration:none;white-space:nowrap}
+nav{display:flex;gap:12px;align-items:center;overflow-x:auto}nav a{color:#ddd;text-decoration:none;font-size:17px;font-weight:bold;padding:12px 16px;border-radius:8px;white-space:nowrap}
+nav a.active,nav a:focus,nav a:hover{background:#ff405e;color:white;outline:0}
+.hero{height:440px;position:relative;display:flex;align-items:flex-end;padding:48px 5vw;background:#151722 center 30%/cover no-repeat}
+.hero:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(4,5,9,.96),rgba(4,5,9,.6) 55%,rgba(4,5,9,.12)),linear-gradient(0deg,#08090e,transparent 60%)}
+.hero-copy{position:relative;max-width:760px}.eyebrow{color:#ff7187;font-weight:bold;letter-spacing:3px;font-size:14px}.hero h1{font-size:clamp(36px,5vw,66px);line-height:1.05;margin:12px 0}.hero p.desc{font-size:19px;line-height:1.5;color:#ddd;max-width:680px}
+.hero button,.detail button,.section-more{border:0;border-radius:8px;background:#ff405e;color:#fff;font-size:18px;font-weight:bold;padding:15px 24px;margin:12px 10px 0 0;cursor:pointer}
+main{padding:12px 4vw 60px}.section{margin:34px 0 44px;scroll-margin-top:90px}.section-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:17px}.section h2{font-size:27px;margin:0}.section h2 span{color:#ff536d}.section-count{color:#aaa;font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:17px}
+.card{background:#171923;border:3px solid transparent;border-radius:10px;overflow:hidden;color:#fff;text-align:left;padding:0;cursor:pointer;min-width:0}
+.card:focus,.card:hover{outline:0;border-color:#ff405e;transform:scale(1.025)}
+.card img,.poster-empty{display:block;width:100%;height:250px;object-fit:cover;background:#252735}
+.card strong{display:block;padding:11px 10px 13px;font-size:16px;line-height:1.3;min-height:54px}
+.empty{color:#aaa;font-size:18px}
+#allMovies .grid{grid-template-columns:repeat(7,minmax(0,1fr))}
+.detail{display:none;position:fixed;inset:0;z-index:100;background:#08090e;padding:34px 5vw;overflow:auto}
+.detail.open{display:block}.detail-inner{max-width:1200px;margin:0 auto}.detail .poster{width:210px;max-height:310px;object-fit:cover;float:left;margin:8px 28px 18px 0;border-radius:10px}
+.detail h2{font-size:38px;margin:18px 0}.detail p{font-size:19px;line-height:1.6;color:#ddd}.detail button:focus,.hero button:focus,.section-more:focus{outline:3px solid white;outline-offset:3px}
+#video{display:none;position:fixed;inset:0;background:#000;z-index:200;padding:16px}#video.open{display:block}#video video,#video iframe{width:100%;height:86%;border:0;background:#000;object-fit:contain}
+#video button{font-size:20px;padding:12px 22px;background:#ff405e;color:white;border:0;border-radius:8px;margin-bottom:10px}
+footer{border-top:1px solid #292a34;padding:30px 5vw;color:#aaa;font-size:15px}
+@media(max-width:1200px){.grid{grid-template-columns:repeat(5,minmax(0,1fr))}#allMovies .grid{grid-template-columns:repeat(5,minmax(0,1fr))}.card img,.poster-empty{height:210px}}
+@media(max-width:800px){.topbar{height:auto;min-height:68px;padding:12px 16px;display:block}.brand{font-size:24px}nav{margin-top:10px}.hero{height:350px;padding:28px 20px}.grid,#allMovies .grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.card img,.poster-empty{height:165px}.card strong{font-size:13px}.section h2{font-size:21px}}
+</style>
+</head>
+<body>
+<header class="topbar"><a class="brand" href="#home">CINESTRX</a><nav id="nav"><a class="active" href="#allMovies">All Movies</a><a href="#upcoming">Upcoming Movies</a><a href="#hollywood">Hollywood</a><a href="#bollywood">Bollywood</a><a href="#bangla">Bangla</a><a href="#tamil">Tamil</a></nav></header>
+<section class="hero" id="home"><div class="hero-copy"><div class="eyebrow">CINESTRX · FEATURED MOVIES</div><h1 id="heroTitle">Your Entertainment, Connected.</h1><p class="desc" id="heroDesc">Discover and enjoy movies from your ISP media server.</p><button type="button" id="heroPlay">Explore Movies</button></div></section>
+<main>
+<section class="section" id="allMovies"><div class="section-head"><h2>All <span>Movies</span></h2><span class="section-count" id="allCount"></span></div><div class="grid" id="allGrid"></div><button class="section-more" id="allMore" type="button">আরও মুভি দেখুন</button></section>
+<section class="section" id="upcoming"><div class="section-head"><h2>Upcoming <span>Movies</span></h2><span class="section-count" id="upcomingCount"></span></div><div class="grid" id="upcomingGrid"></div></section>
+<section class="section" id="hollywood"><div class="section-head"><h2>Hollywood <span>Movies</span></h2><span class="section-count" id="hollywoodCount"></span></div><div class="grid" id="hollywoodGrid"></div></section>
+<section class="section" id="bollywood"><div class="section-head"><h2>Bollywood <span>Movies</span></h2><span class="section-count" id="bollywoodCount"></span></div><div class="grid" id="bollywoodGrid"></div></section>
+<section class="section" id="bangla"><div class="section-head"><h2>Bangla <span>Movies</span></h2><span class="section-count" id="banglaCount"></span></div><div class="grid" id="banglaGrid"></div></section>
+<section class="section" id="tamil"><div class="section-head"><h2>Tamil <span>Movies</span></h2><span class="section-count" id="tamilCount"></span></div><div class="grid" id="tamilGrid"></div></section>
+</main>
+<section class="detail" id="detail"><div class="detail-inner"><button type="button" id="detailBack">← Back</button><div id="detailBody"></div></div></section>
+<section id="video"><button type="button" id="videoBack">✕ Close Player</button><div id="videoBody"></div></section>
+<footer>CINESTRX · Your Entertainment, Connected. · Movie content is delivered through your ISP media server.</footer>
 <script type="text/javascript">
 (function(){
-var API="https://isp-movie-website.power19899891.workers.dev/api/movies",all=[],shown=[],page=1,perPage=30,selected=-1,current=null;
-var grid=document.getElementById("movies"),status=document.getElementById("status"),pages=document.getElementById("pages"),detail=document.getElementById("detail"),detailBody=document.getElementById("detailBody"),video=document.getElementById("video"),videoBody=document.getElementById("videoBody");
-function node(tag,attrs,txt){var n=document.createElement(tag),k;for(k in attrs){if(attrs.hasOwnProperty(k))n.setAttribute(k,attrs[k]);}if(txt!==undefined&&txt!==null)n.appendChild(document.createTextNode(String(txt)));return n;}
-function playUrl(m){var sources=m.sources||[],i;if(typeof sources==="string"){try{sources=JSON.parse(sources);}catch(e){sources=[];}}if(m.play_url)return String(m.play_url);for(i=0;i<sources.length;i++){if(sources[i]&&sources[i].play_url)return String(sources[i].play_url);}return String(m.video_url||"");}
-function youtubeId(url){var a=String(url).match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:.*[?&]v=|embed\/|shorts\/))([A-Za-z0-9_-]{11})/);return a?a[1]:"";}
-function openVideo(m){var url=playUrl(m),yt=youtubeId(url),el;if(!url){status.innerHTML="এই মুভির ভিডিও এখনো যোগ করা হয়নি।";return;}videoBody.innerHTML="";if(yt){el=node("iframe",{src:"https://www.youtube-nocookie.com/embed/"+yt+"?autoplay=1",allow:"autoplay; encrypted-media; picture-in-picture",frameborder:"0"});videoBody.appendChild(el);}else{el=node("video",{src:url,controls:"controls",autoplay:"autoplay",playsinline:"playsinline"});videoBody.appendChild(el);}video.className="open";}
-function closeVideo(){var v=videoBody.getElementsByTagName("video");if(v.length){try{v[0].pause();}catch(e){}}videoBody.innerHTML="";video.className="";}
-function openDetail(m,i){current=m;selected=i;detailBody.innerHTML="";if(m.poster_url)detailBody.appendChild(node("img",{class:"poster",src:m.poster_url,alt:""}));detailBody.appendChild(node("h2",{},m.title||"Movie"));detailBody.appendChild(node("p",{},[m.release_year||"",m.category||""].join(" · ")));detailBody.appendChild(node("p",{},m.description||"বিস্তারিত তথ্য পাওয়া যায়নি।"));var p=node("button",{type:"button",id:"playNow"},"▶ Play Movie");if(playUrl(m))detailBody.appendChild(p);else detailBody.appendChild(node("p",{},"এই মুভির ভিডিও এখনো যোগ করা হয়নি।"));detailBody.appendChild(node("p",{},"রিমোটের Back চাপলে আগের তালিকায় ফিরবেন।"));document.getElementById("playNow")&& (document.getElementById("playNow").onclick=function(){openVideo(current);});detail.className="open";}
-function closeDetail(){detail.className="";if(selected>=0&&grid.children[selected])grid.children[selected].focus();}
-function draw(){var start=(page-1)*perPage,end=Math.min(start+perPage,shown.length),frag=document.createDocumentFragment(),i,m,b,img;grid.innerHTML="";selected=-1;for(i=start;i<end;i++){m=shown[i];b=node("button",{type:"button",class:"movie","data-index":String(i)});if(m.poster_url){img=node("img",{src:m.poster_url,alt:""});b.appendChild(img);}else b.appendChild(node("div",{class:"poster-empty"}));b.appendChild(node("span",{},m.title||"Movie"));frag.appendChild(b);}grid.appendChild(frag);pages.innerHTML="";if(shown.length>perPage){var prev=node("button",{type:"button"},"আগের পৃষ্ঠা");prev.disabled=page<=1;prev.onclick=function(){page--;draw();};pages.appendChild(prev);pages.appendChild(node("span",{},"  "+page+" / "+Math.ceil(shown.length/perPage)+"  "));var next=node("button",{type:"button"},"পরের পৃষ্ঠা");next.disabled=end>=shown.length;next.onclick=function(){page++;draw();};pages.appendChild(next);}status.innerHTML="মোট "+shown.length+"টি মুভি · রিমোটের Arrow ও OK চাপুন";}
-grid.onclick=function(e){var n=e.target;while(n&&n!==grid&&(!n.getAttribute||n.getAttribute("data-index")===null))n=n.parentNode;if(n&&n!==grid){var i=Number(n.getAttribute("data-index"));openDetail(shown[i],i-(page-1)*perPage);}};
-document.getElementById("detailBack").onclick=closeDetail;document.getElementById("videoBack").onclick=closeVideo;
-document.onkeydown=function(e){e=e||window.event;var k=e.key||e.keyCode,cols=6;if(video.className==="open"){if(k==="Escape"||k==="Backspace"||k===27)closeVideo();return;}if(detail.className==="open"){if(k==="Escape"||k==="Backspace"||k===27)closeDetail();else if(k==="Enter"&&document.activeElement&&document.activeElement.id==="playNow")openVideo(current);return;}if(window.innerWidth<=1100)cols=5;if(window.innerWidth<=700)cols=3;if(k==="ArrowRight"||k===39)move(selected<0?0:Math.min(grid.children.length-1,selected+1));else if(k==="ArrowLeft"||k===37)move(Math.max(0,selected-1));else if(k==="ArrowDown"||k===40)move(Math.min(grid.children.length-1,selected+cols));else if(k==="ArrowUp"||k===38)move(Math.max(0,selected-cols));else if((k==="Enter"||k===13)&&selected>=0){openDetail(shown[(page-1)*perPage+selected],selected);}else if((k==="PageDown"||k===34)&&page<Math.ceil(shown.length/perPage)){page++;draw();}else if((k==="PageUp"||k===33)&&page>1){page--;draw();}};
-function move(i){if(i<0||i>=grid.children.length)return;selected=i;grid.children[i].focus();if(grid.children[i].scrollIntoView){try{grid.children[i].scrollIntoView(false);}catch(e){}}}
-function load(){var x=new XMLHttpRequest();x.open("GET",API,true);x.onreadystatechange=function(){if(x.readyState!==4)return;if(x.status<200||x.status>=300){status.innerHTML="মুভি লোড হয়নি (HTTP "+x.status+")";return;}try{var data=JSON.parse(x.responseText||"{}");if(!data.movies||Object.prototype.toString.call(data.movies)!=="[object Array]")throw new Error("invalid");all=data.movies;shown=[];for(var i=0;i<all.length;i++){var m=all[i];if(m.is_upcoming===true||Number(m.is_upcoming)===1)continue;shown.push(m);}draw();}catch(e){status.innerHTML="মুভির তথ্য পড়া যায়নি।";}};x.onerror=function(){status.innerHTML="নেটওয়ার্ক সংযোগ পরীক্ষা করুন।";};x.send(null);}
+var API="https://isp-movie-website.power19899891.workers.dev/api/movies",all=[],released=[],upcoming=[],selected=null,allLimit=28;
+var ids=["allMovies","upcoming","hollywood","bollywood","bangla","tamil"];
+function el(id){return document.getElementById(id)}
+function text(v){return String(v==null?"":v)}
+function add(tag,cls,txt){var n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.appendChild(document.createTextNode(text(txt)));return n}
+function arr(v){if(typeof v==="string"){try{v=JSON.parse(v)}catch(e){v=[]}}return Object.prototype.toString.call(v)==="[object Array]"?v:[]}
+function source(m){var s=arr(m.sources),i;if(m.play_url)return text(m.play_url);for(i=0;i<s.length;i++)if(s[i]&&s[i].play_url)return text(s[i].play_url);return text(m.video_url||"")}
+function upcomingMovie(m){return m.is_upcoming===true||Number(m.is_upcoming)===1}
+function lang(m){return (text(m.category)+" "+text(m.original_language)).toLowerCase()}
+function hollywood(m){var s=lang(m);return s.indexOf("hollywood")>=0||s.indexOf("english")>=0||text(m.original_language).toLowerCase()==="en"}
+function bollywood(m){var s=lang(m);return s.indexOf("bollywood")>=0||s.indexOf("hindi")>=0||text(m.original_language).toLowerCase()==="hi"}
+function bangla(m){var s=lang(m);return s.indexOf("bangla")>=0||s.indexOf("bengali")>=0||text(m.original_language).toLowerCase()==="bn"}
+function tamil(m){var s=lang(m);return s.indexOf("tamil")>=0||text(m.original_language).toLowerCase()==="ta"}
+function buttonMovie(m){var b=add("button","card");b.type="button";b.setAttribute("data-id",text(m.id));if(m.poster_url){var im=add("img");im.src=text(m.poster_url);im.alt=text(m.title)+" poster";im.onerror=function(){this.style.display="none"};b.appendChild(im)}else b.appendChild(add("div","poster-empty","CINESTRX"));b.appendChild(add("strong","",m.title||"Movie"));return b}
+function renderGrid(id,rows,limit){var g=el(id),i,end=Math.min(rows.length,limit||rows.length);g.innerHTML="";for(i=0;i<end;i++)g.appendChild(buttonMovie(rows[i]));if(!end)g.appendChild(add("p","empty","এই বিভাগে এখনো কোনো মুভি পাওয়া যায়নি।"));return end}
+function showMovie(m){selected=m;var body=el("detailBody"),url=source(m);body.innerHTML="";if(m.poster_url){var im=add("img","poster");im.src=text(m.poster_url);im.alt="";body.appendChild(im)}body.appendChild(add("h2","",m.title||"Movie"));body.appendChild(add("p","",[(m.release_year||""), (m.category||""), (m.vote_average?"★ "+m.vote_average:"")].filter(Boolean).join(" · ")));body.appendChild(add("p","",m.description||"বিস্তারিত তথ্য পাওয়া যায়নি।"));if(m.director)body.appendChild(add("p","","Director: "+m.director));if(m.cast_json){var cast=text(m.cast_json);try{cast=JSON.parse(cast).join(", ")}catch(e){}body.appendChild(add("p","","Cast: "+cast))}if(url){var play=add("button","","▶ Play Movie");play.type="button";play.onclick=function(){playMovie(m,url)};body.appendChild(play)}else body.appendChild(add("p","empty","এই মুভির ভিডিও লিংক এখনো যোগ করা হয়নি।"));if(m.trailer_url){var tr=add("button","","▶ Watch Trailer");tr.type="button";tr.onclick=function(){playTrailer(m.trailer_url)};body.appendChild(tr)}el("detail").className="detail open"}
+function youtube(url){var a=text(url).match(/(?:youtu\\.be\\/|youtube(?:-nocookie)?\\.com\\/(?:.*[?&]v=|embed\\/|shorts\\/))([A-Za-z0-9_-]{11})/);return a?a[1]:""}
+function playMovie(m,url){var y=youtube(url),box=el("videoBody");box.innerHTML="";if(window.CineStrxNativePlayer&&typeof window.CineStrxNativePlayer.playMovie==="function"&&!y){window.CineStrxNativePlayer.playMovie(url,text(m.title||"CINESTRX"));return}var v;if(y){v=add("iframe");v.src="https://www.youtube-nocookie.com/embed/"+y+"?autoplay=1&controls=1";v.setAttribute("allow","autoplay; encrypted-media; picture-in-picture; fullscreen");v.setAttribute("allowfullscreen","allowfullscreen")}else{v=add("video");v.src=url;v.controls=true;v.autoplay=true;v.setAttribute("playsinline","playsinline")}box.appendChild(v);el("video").className="open"}
+function playTrailer(url){var id=youtube(url),box=el("videoBody");if(!id)return;box.innerHTML="";var f=add("iframe");f.src="https://www.youtube-nocookie.com/embed/"+id+"?autoplay=1";f.setAttribute("allow","autoplay; encrypted-media; fullscreen");f.setAttribute("allowfullscreen","allowfullscreen");box.appendChild(f);el("video").className="open"}
+function closeVideo(){var v=el("videoBody").getElementsByTagName("video");if(v.length){try{v[0].pause()}catch(e){}}el("videoBody").innerHTML="";el("video").className=""}
+function bindGrid(id){el(id).onclick=function(e){var n=e.target;while(n&&n!==this&&(!n.getAttribute||!n.getAttribute("data-id")))n=n.parentNode;if(n&&n!==this){var i,j;for(i=0;i<all.length;i++)if(text(all[i].id)===n.getAttribute("data-id")){showMovie(all[i]);break}}}}
+function load(){var x=new XMLHttpRequest();x.open("GET",API,true);x.onreadystatechange=function(){if(x.readyState!==4)return;if(x.status<200||x.status>=300){el("heroDesc").innerHTML="মুভি সার্ভারের সঙ্গে সংযোগ করা যায়নি। আবার চেষ্টা করুন।";return}try{var data=JSON.parse(x.responseText||"{}");all=arr(data.movies);released=[];upcoming=[];var i,m;for(i=0;i<all.length;i++){m=all[i];if(upcomingMovie(m))upcoming.push(m);else released.push(m)}var featured=released.length?released[0]:(all.length?all[0]:null);if(featured){el("heroTitle").innerHTML=text(featured.title||"CINESTRX");el("heroDesc").innerHTML=text(featured.description||"Discover and enjoy movies from your ISP media server.");var bg=featured.backdrop_url||featured.poster_url;if(bg)el("home").style.backgroundImage="url('"+text(bg).replace(/'/g,"%27")+"')"}el("allCount").innerHTML=released.length+" Movies";el("upcomingCount").innerHTML=upcoming.length+" Movies";var h=[],b=[],bn=[],t=[];for(i=0;i<released.length;i++){m=released[i];if(hollywood(m))h.push(m);if(bollywood(m))b.push(m);if(bangla(m))bn.push(m);if(tamil(m))t.push(m)}el("hollywoodCount").innerHTML=h.length+" Movies";el("bollywoodCount").innerHTML=b.length+" Movies";el("banglaCount").innerHTML=bn.length+" Movies";el("tamilCount").innerHTML=t.length+" Movies";renderGrid("allGrid",released,allLimit);renderGrid("upcomingGrid",upcoming,12);renderGrid("hollywoodGrid",h,12);renderGrid("bollywoodGrid",b,12);renderGrid("banglaGrid",bn,12);renderGrid("tamilGrid",t,12);el("allMore").style.display=released.length>allLimit?"inline-block":"none";}catch(e){el("heroDesc").innerHTML="মুভির তথ্য দেখানো যায়নি।"}};
+x.onerror=function(){el("heroDesc").innerHTML="নেটওয়ার্ক সংযোগ পরীক্ষা করুন।"};x.send(null)}
+el("heroPlay").onclick=function(){el("allMovies").scrollIntoView(true)};
+el("allMore").onclick=function(){allLimit+=28;renderGrid("allGrid",released,allLimit);if(allLimit>=released.length)el("allMore").style.display="none"};
+el("detailBack").onclick=function(){el("detail").className="detail"};el("videoBack").onclick=closeVideo;
+for(var i=0;i<ids.length;i++)bindGrid(ids[i]);
+var nav=el("nav");nav.onclick=function(e){var a=e.target;if(a&&a.tagName==="A"){var links=nav.getElementsByTagName("a"),i;for(i=0;i<links.length;i++)links[i].className=links[i]===a?"active":""}};
+document.onkeydown=function(e){e=e||window.event;var k=e.key||e.keyCode;if(el("video").className==="open"){if(k==="Escape"||k==="Backspace"||k===27)closeVideo();return}if(el("detail").className==="detail open"){if(k==="Escape"||k==="Backspace"||k===27)el("detail").className="detail";return}if(k==="Escape"||k===27){window.scrollTo(0,0)}};
 load();
 })();
-</script></body></html>
+</script>
+</body></html>
