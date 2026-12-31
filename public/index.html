@@ -82,6 +82,7 @@
    Do not trust the primary-start flag: the primary app may start but fail to fetch/render. */
 (function () {
   var grid = document.getElementById("movies");
+  var recoveryMovies = [];
   if (!grid) return;
 
   function escapeHtml(value) {
@@ -92,13 +93,74 @@
 
   function stillLoading() {
     var message = grid.textContent || "";
-    return message.indexOf("মুভি তালিকা লোড হচ্ছে") !== -1 ||
+    return !grid.children.length || message.indexOf("মুভি তালিকা লোড হচ্ছে") !== -1 ||
       message.indexOf("মুভি তালিকা লোড করা যায়নি") !== -1 ||
       message.indexOf("মুভি পাওয়া গেছে, কিন্তু পেজে দেখাতে সমস্যা হচ্ছে") !== -1 ||
       message.indexOf("এই বিভাগে এখনো কোনো মুভি পাওয়া যায়নি") !== -1 ||
       message.indexOf("এখনো কোনো মুভি পাওয়া যায়নি") !== -1;
   }
 
+  function findMovie(id) {
+    var i;
+    for (i = 0; i < recoveryMovies.length; i++) {
+      if (String(recoveryMovies[i].id) === String(id)) return recoveryMovies[i];
+    }
+    return null;
+  }
+  function movieSource(movie) {
+    var sources = movie.sources || [], i;
+    if (typeof sources === "string") { try { sources = JSON.parse(sources); } catch (ignore) { sources = []; } }
+    if (Object.prototype.toString.call(sources) === "[object Array]") {
+      for (i = 0; i < sources.length; i++) if (sources[i] && sources[i].play_url) return String(sources[i].play_url);
+    }
+    return String(movie.play_url || movie.video_url || "");
+  }
+  function showMovie(movie) {
+    var old = document.getElementById("tvRecoveryDetail");
+    var url = movieSource(movie);
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+    var panel = document.createElement("div");
+    panel.id = "tvRecoveryDetail";
+    panel.style.cssText = "position:fixed;z-index:2147483647;inset:0;background:rgba(0,0,0,.97);color:#fff;padding:22px;overflow:auto;font:18px Arial,sans-serif";
+    panel.innerHTML = '<button type="button" data-tv-action="close" style="float:right;padding:12px 20px;font-size:20px">বন্ধ করুন ✕</button>' +
+      (movie.poster_url ? '<img src="' + escapeHtml(movie.poster_url) + '" alt="" style="display:block;width:150px;max-height:225px;object-fit:cover;margin:20px 0">' : '') +
+      '<h2 style="font-size:26px">' + escapeHtml(movie.title || "Movie") + '</h2>' +
+      '<p style="white-space:pre-wrap">' + escapeHtml(movie.description || "এই মুভির বিস্তারিত তথ্য পাওয়া যায়নি।") + '</p>' +
+      (url ? '<button type="button" data-tv-action="play" style="padding:16px 28px;background:#e51b3e;color:white;border:0;border-radius:8px;font-size:20px">▶ Play Movie</button>' : '<p>এই মুভির Play link পাওয়া যায়নি।</p>');
+    document.body.appendChild(panel);
+    panel.addEventListener("click", function (event) {
+      var action = event.target && event.target.getAttribute("data-tv-action");
+      if (action === "close") {
+        if (panel.parentNode) panel.parentNode.removeChild(panel);
+      } else if (action === "play" && url) {
+        if (window.CineStrxNativePlayer && typeof window.CineStrxNativePlayer.playMovie === "function") {
+          window.CineStrxNativePlayer.playMovie(url, String(movie.title || "CINESTRX"));
+          return;
+        }
+        panel.innerHTML = '<button type="button" data-tv-action="close" style="padding:12px 20px;font-size:20px">বন্ধ করুন ✕</button><h2>' +
+          escapeHtml(movie.title || "Movie") + '</h2><video controls autoplay playsinline style="display:block;width:100%;max-height:65vh;background:#000" src="' +
+          escapeHtml(url) + '"></video><p>ভিডিও না চললে TV-র মিডিয়া ফরম্যাট সমর্থন নাও থাকতে পারে।</p>';
+      }
+    });
+  }
+  grid.addEventListener("keydown", function (event) {
+    if (event.key !== "Enter" && event.key !== " " && event.keyCode !== 13 && event.keyCode !== 32) return;
+    var node = event.target;
+    while (node && node !== grid && !(node.getAttribute && node.getAttribute("data-movie"))) node = node.parentNode;
+    if (node && node !== grid) {
+      if (event.preventDefault) event.preventDefault();
+      var movie = findMovie(node.getAttribute("data-movie"));
+      if (movie) showMovie(movie);
+    }
+  });
+  grid.addEventListener("click", function (event) {
+    var node = event.target;
+    while (node && node !== grid && !(node.getAttribute && node.getAttribute("data-movie"))) node = node.parentNode;
+    if (node && node !== grid) {
+      var movie = findMovie(node.getAttribute("data-movie"));
+      if (movie) showMovie(movie);
+    }
+  });
   window.setTimeout(function () {
     if (!stillLoading()) return;
 
@@ -113,13 +175,14 @@
       try {
         var payload = JSON.parse(request.responseText || "{}");
         var movies = payload && Object.prototype.toString.call(payload.movies) === "[object Array]" ? payload.movies : [];
+        recoveryMovies = movies;
         var html = "";
         var i, movie, rendered = 0;
         for (i = 0; i < movies.length && rendered < 30; i++) {
           movie = movies[i] || {};
           if (movie.is_upcoming === true || Number(movie.is_upcoming) === 1) continue;
           rendered++;
-          html += '<article class="movie poster-only" data-movie="' + escapeHtml(movie.id) + '">' +
+          html += '<article class="movie poster-only" data-movie="' + escapeHtml(movie.id) + '" tabindex="0" role="button" aria-label="' + escapeHtml(movie.title || "Movie") + '">' +
             '<div class="poster">' +
             (movie.poster_url ?
               '<img loading="lazy" src="' + escapeHtml(movie.poster_url) + '" alt="' + escapeHtml(movie.title || "Movie") + ' poster">' :

@@ -35,3 +35,13 @@ This feature branch only changes the homepage's Upcoming classification in `publ
 - Change scope: replace the independent catalogue recovery script with ES5-compatible XMLHttpRequest/DOM code and request the canonical Worker API directly. Add `Access-Control-Allow-Origin: *` only to the public GET `/api/movies` response so the static Pages catalogue can read the API cross-origin. Filter manually marked Upcoming records before applying the 30-card limit.
 - Explicitly unchanged: `public/app.js`, all player/trailer/YouTube/HLS/native-player routing, `apps/android/**`, Android build/release workflows, and APKs.
 - Verification required: Pages build and stability-lock workflow must pass; actual TV browser and installed-app catalogue display remain unverified until the owner tests the deployed build.
+
+
+## TV catalogue interaction recovery exception
+
+- Owner approval: explicit instruction received on 2026-12-31 to implement the TV catalogue fix.
+- Reason: the ES5 recovery catalogue displayed posters on compatibility-test devices but had no interaction; older TV browser engines may not execute the modern app bundle.
+- Affected protected file: `public/index.html` only.
+- Change scope: retain the existing canonical Worker API request and ES5-only fallback; make fallback movie cards focusable/clickable; show movie title/description and a Play Movie action; use the existing Android native-player bridge when present, otherwise use the browser video element.
+- Explicitly unchanged: `public/app.js`, all normal YouTube/trailer/direct-video/HLS/player routing, `apps/android/**`, Android workflows, and APKs.
+- Verification required: Pages build and player-stability-lock workflow must pass. TV browser and installed Android TV app must be tested by the owner after deployment; no real-device success is claimed before that test.
