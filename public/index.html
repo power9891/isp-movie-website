@@ -6,6 +6,13 @@
   <meta name="theme-color" content="#090a0f">
   <meta name="description" content="CINESTRX — discover movies, official trailers and movies available through your ISP network.">
   <title>CINESTRX</title>
+  <script type="text/javascript">
+  (function(){
+    var ua=navigator.userAgent||"";
+    var isTV=/SmartTV|Tizen|Web0S|webOS|NetCast|HbbTV|BRAVIA|Android TV|GoogleTV|AFT[A-Z0-9]*|TV Safari|AppleTV/i.test(ua);
+    if(isTV && location.pathname!=="/tv.html"){location.replace("/tv.html");}
+  })();
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
