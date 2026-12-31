@@ -99,7 +99,6 @@
 
     var request = new XMLHttpRequest();
     request.open("GET", "https://isp-movie-website.power19899891.workers.dev/api/movies", true);
-    request.setRequestHeader("Cache-Control", "no-cache");
     request.onreadystatechange = function () {
       if (request.readyState !== 4 || !stillLoading()) return;
       if (request.status < 200 || request.status >= 300) {
