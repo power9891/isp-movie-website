@@ -93,6 +93,8 @@
   function stillLoading() {
     var message = grid.textContent || "";
     return message.indexOf("মুভি তালিকা লোড হচ্ছে") !== -1 ||
+      message.indexOf("মুভি তালিকা লোড করা যায়নি") !== -1 ||
+      message.indexOf("মুভি পাওয়া গেছে, কিন্তু পেজে দেখাতে সমস্যা হচ্ছে") !== -1 ||
       message.indexOf("এই বিভাগে এখনো কোনো মুভি পাওয়া যায়নি") !== -1 ||
       message.indexOf("এখনো কোনো মুভি পাওয়া যায়নি") !== -1;
   }
