@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CINESTRX TV Check</title>
+<style>
+body{margin:0;padding:22px;background:#090a0f;color:#fff;font:18px Arial,sans-serif}
+h1{font-size:24px;color:#ff4058}p{line-height:1.5}
+#status{padding:14px;border:1px solid #555;border-radius:8px;margin:16px 0}
+.movie{display:inline-block;vertical-align:top;width:140px;margin:8px;padding:8px;background:#171923;border-radius:8px}
+.movie img{width:100%;height:190px;object-fit:cover;background:#333}
+small{color:#aaa}
+</style>
+</head>
+<body>
+<h1>CINESTRX TV Compatibility Check</h1>
+<p id="js">JavaScript check: page script has not run.</p>
+<div id="status">API test: waiting…</div>
+<div id="movies"></div>
+<script>
+(function(){
+ var js=document.getElementById("js");
+ var status=document.getElementById("status");
+ var grid=document.getElementById("movies");
+ js.innerHTML="JavaScript check: <b>RUNNING</b>";
+ try {
+  var xhr=new XMLHttpRequest();
+  xhr.open("GET","/api/movies?tvcheck=1",true);
+  xhr.onreadystatechange=function(){
+   if(xhr.readyState!==4)return;
+   if(xhr.status<200||xhr.status>=300){status.innerHTML="API HTTP status: "+xhr.status;return;}
+   try{
+    var data=JSON.parse(xhr.responseText||"{}");
+    var movies=data&&data.movies instanceof Array?data.movies:[];
+    status.innerHTML="API HTTP: "+xhr.status+"<br>Movie records received: "+movies.length;
+    var html="",i,m;
+    for(i=0;i<movies.length&&i<12;i++){
+     m=movies[i]||{};
+     html+='<div class="movie"><img src="'+String(m.poster_url||"").replace(/&/g,"&amp;").replace(/"/g,"&quot;")+'" alt=""><div>'+String(m.title||"Untitled").replace(/</g,"&lt;")+'</div></div>';
+    }
+    grid.innerHTML=html||"No movie records returned.";
+   }catch(e){status.innerHTML="JSON parse failed: "+String(e);}
+  };
+  xhr.onerror=function(){status.innerHTML="API request failed (network/XHR).";};
+  xhr.send(null);
+ }catch(e){status.innerHTML="JavaScript/XHR error: "+String(e);}
+}());
+</script>
+</body>
+</html>
