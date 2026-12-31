@@ -52,7 +52,7 @@ class MainActivity : Activity() {
             override fun onHideCustomView() { hideFullScreen() }
         }
         setContentView(web)
-        if (savedInstanceState == null) web.loadUrl("https://cinestrx.pages.dev") else web.restoreState(savedInstanceState)
+        web.loadUrl("https://cinestrx.pages.dev/tv.html")
         web.requestFocus()
     }
 
