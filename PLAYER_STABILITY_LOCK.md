@@ -73,3 +73,14 @@ This feature branch only changes the homepage's Upcoming classification in `publ
 - Tradeoff: some large Android tablets may also use the standalone TV catalogue.
 - Explicitly unchanged: Android app source, APK workflows, `public/app.js`, `public/tv.html`, and all playback routing.
 - Verification required: Pages build and stability-lock check must pass; physical TV browser and installed app display remain unverified until owner confirmation.
+
+
+## Full Smart TV catalogue and Android TV app entry restoration
+
+- Owner instruction: explicit approval received on 2026-12-31 to make the TV experience match the full CINESTRX website and fix the installed TV app as well.
+- Reason: the minimal compatibility catalogue displayed posters but omitted the branded showcase/hero and the All Movies, Upcoming, Hollywood, Bollywood, Bangla, and Tamil sections; the installed TV app still opened blank.
+- Affected files: `public/tv.html` and `apps/android/tv/src/main/java/com/cinestrx/tv/MainActivity.kt`.
+- TV page scope: restore a branded CINESTRX hero showcase, category navigation, separate movie sections, movie detail view, trailer action, and Play Movie action. Preserve the existing Worker API and ES5-compatible implementation for older TV browsers.
+- Android TV app scope: load the same `/tv.html` route directly instead of relying on the homepage's user-agent/viewport redirect. Keep the existing WebView settings, native player bridge, Media3/VLC activities, and playback dependencies unchanged.
+- Explicitly unchanged: `public/app.js`, normal mobile/desktop homepage, Worker database/schema/data, native player activities, Android dependencies, and playback engine/routing.
+- Verification required: Pages build, Android TV APK build, and stability-lock check must pass. Real TV browser and installed app behaviour, including actual video playback, remain unverified until the owner tests the deployed site and newly built APK.
