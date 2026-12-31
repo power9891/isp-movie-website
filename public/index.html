@@ -9,8 +9,9 @@
   <script type="text/javascript">
   (function(){
     var ua=navigator.userAgent||"";
-    var isTV=/SmartTV|Tizen|Web0S|webOS|NetCast|HbbTV|BRAVIA|Android TV|GoogleTV|AFT[A-Z0-9]*|TV Safari|AppleTV/i.test(ua);
-    if(isTV && location.pathname!=="/tv.html"){location.replace("/tv.html");}
+    var explicitTV=/SmartTV|SMART-TV|SMARTTV|Tizen|Web0S|webOS|NetCast|HbbTV|BRAVIA|Android TV|GoogleTV|Google TV|AFT[A-Z0-9]*|TV Safari|AppleTV|InettvBrowser|Maple|Opera TV|DTV|Viera|Aquos|Philips TV/i.test(ua);
+    var androidLargeScreen=/Android/i.test(ua) && Math.max(screen.width||0,screen.height||0)>=1280 && Math.min(screen.width||0,screen.height||0)>=720;
+    if((explicitTV||androidLargeScreen) && location.pathname!=="/tv.html"){location.replace("/tv.html");}
   })();
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">

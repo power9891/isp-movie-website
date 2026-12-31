@@ -55,3 +55,12 @@ This feature branch only changes the homepage's Upcoming classification in `publ
 - Supporting file: `public/tv.html` (standalone ES5-style catalogue with conservative CSS, remote navigation, pagination, movie details, and direct browser video playback).
 - Explicitly unchanged: `public/app.js`, all existing YouTube/trailer/HLS/native-player routing, `apps/android/**`, Android workflows, and APKs.
 - Verification required: Pages build and this stability-lock workflow must pass. Real TV browser display and playback remain unverified until the deployed production site is tested on the user's TV.
+
+
+## Smart TV user-agent and large-screen Android detection refinement
+
+- Owner reported on 2026-12-31 that the production homepage remained black after the first automatic TV route deployment.
+- Change scope: refine only the early route in `public/index.html`. Recognize additional TV browser/device identifiers and Android browsers reporting a native TV-sized display (at least 1280×720 logical screen pixels), because some Android TV browsers omit the literal “Android TV” token.
+- False-positive tradeoff: a phone/tablet browser explicitly configured to emulate a large Android display could also be routed to the TV catalogue.
+- Explicitly unchanged: `public/app.js`, `public/tv.html`, player/trailer/HLS/native-player routing, `apps/android/**`, Android workflows, and APKs.
+- Verification required: Pages build and stability-lock workflow must pass; the user's physical TV must confirm the production homepage now opens the catalogue.
