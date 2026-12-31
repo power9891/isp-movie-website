@@ -91,7 +91,10 @@
   }
 
   function stillLoading() {
-    return grid.textContent.indexOf("মুভি তালিকা লোড হচ্ছে") !== -1;
+    var message = grid.textContent || "";
+    return message.indexOf("মুভি তালিকা লোড হচ্ছে") !== -1 ||
+      message.indexOf("এই বিভাগে এখনো কোনো মুভি পাওয়া যায়নি") !== -1 ||
+      message.indexOf("এখনো কোনো মুভি পাওয়া যায়নি") !== -1;
   }
 
   window.setTimeout(function () {
