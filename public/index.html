@@ -93,7 +93,7 @@
 
   function stillLoading() {
     var message = grid.textContent || "";
-    return message.indexOf("মুভি তালিকা লোড হচ্ছে") !== -1 ||
+    return !grid.children.length || message.indexOf("মুভি তালিকা লোড হচ্ছে") !== -1 ||
       message.indexOf("মুভি তালিকা লোড করা যায়নি") !== -1 ||
       message.indexOf("মুভি পাওয়া গেছে, কিন্তু পেজে দেখাতে সমস্যা হচ্ছে") !== -1 ||
       message.indexOf("এই বিভাগে এখনো কোনো মুভি পাওয়া যায়নি") !== -1 ||
@@ -143,6 +143,16 @@
       }
     });
   }
+  grid.addEventListener("keydown", function (event) {
+    if (event.key !== "Enter" && event.key !== " " && event.keyCode !== 13 && event.keyCode !== 32) return;
+    var node = event.target;
+    while (node && node !== grid && !(node.getAttribute && node.getAttribute("data-movie"))) node = node.parentNode;
+    if (node && node !== grid) {
+      if (event.preventDefault) event.preventDefault();
+      var movie = findMovie(node.getAttribute("data-movie"));
+      if (movie) showMovie(movie);
+    }
+  });
   grid.addEventListener("click", function (event) {
     var node = event.target;
     while (node && node !== grid && !(node.getAttribute && node.getAttribute("data-movie"))) node = node.parentNode;
