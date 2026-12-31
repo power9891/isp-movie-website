@@ -98,7 +98,7 @@
     if (!stillLoading()) return;
 
     var request = new XMLHttpRequest();
-    request.open("GET", "/api/movies", true);
+    request.open("GET", "https://isp-movie-website.power19899891.workers.dev/api/movies", true);
     request.setRequestHeader("Cache-Control", "no-cache");
     request.onreadystatechange = function () {
       if (request.readyState !== 4 || !stillLoading()) return;
@@ -110,10 +110,11 @@
         var payload = JSON.parse(request.responseText || "{}");
         var movies = payload && Object.prototype.toString.call(payload.movies) === "[object Array]" ? payload.movies : [];
         var html = "";
-        var i, movie;
-        for (i = 0; i < movies.length && i < 30; i++) {
+        var i, movie, rendered = 0;
+        for (i = 0; i < movies.length && rendered < 30; i++) {
           movie = movies[i] || {};
           if (movie.is_upcoming === true || Number(movie.is_upcoming) === 1) continue;
+          rendered++;
           html += '<article class="movie poster-only" data-movie="' + escapeHtml(movie.id) + '">' +
             '<div class="poster">' +
             (movie.poster_url ?
