@@ -79,7 +79,7 @@
 
 <script>
 /* ES5-compatible catalogue recovery for older TV browsers and Android WebViews.
-   It runs only when the primary app.js did not start. Keep this independent of player code. */
+   Do not trust the primary-start flag: the primary app may start but fail to fetch/render. */
 (function () {
   var grid = document.getElementById("movies");
   if (!grid) return;
@@ -90,15 +90,18 @@
     });
   }
 
+  function stillLoading() {
+    return grid.textContent.indexOf("মুভি তালিকা লোড হচ্ছে") !== -1;
+  }
+
   window.setTimeout(function () {
-    if (window.__CINESTRX_PRIMARY_STARTED ||
-        grid.textContent.indexOf("মুভি তালিকা লোড হচ্ছে") === -1) return;
+    if (!stillLoading()) return;
 
     var request = new XMLHttpRequest();
     request.open("GET", "/api/movies", true);
     request.setRequestHeader("Cache-Control", "no-cache");
     request.onreadystatechange = function () {
-      if (request.readyState !== 4) return;
+      if (request.readyState !== 4 || !stillLoading()) return;
       if (request.status < 200 || request.status >= 300) {
         grid.textContent = "মুভি লোড করা যায়নি। আবার চেষ্টা করুন।";
         return;
@@ -106,33 +109,11 @@
       try {
         var payload = JSON.parse(request.responseText || "{}");
         var movies = payload && Object.prototype.toString.call(payload.movies) === "[object Array]" ? payload.movies : [];
-        var released = [];
-        var today = new Date();
-        var todayText = today.getFullYear() + "-" +
-          ("0" + (today.getMonth() + 1)).slice(-2) + "-" +
-          ("0" + today.getDate()).slice(-2);
-        var i, movie, date, year;
-
-        for (i = 0; i < movies.length; i++) {
-          movie = movies[i] || {};
-          date = String(movie.release_date || "").substring(0, 10);
-          year = parseInt(movie.release_year || 0, 10);
-          if (/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) {
-            if (date < todayText) released.push(movie);
-          } else if (!year || year <= today.getFullYear()) {
-            released.push(movie);
-          }
-        }
-
-        if (!released.length) {
-          grid.textContent = "এখনো কোনো রিলিজ হওয়া মুভি পাওয়া যায়নি।";
-          return;
-        }
-
         var html = "";
-        var limit = Math.min(30, released.length);
-        for (i = 0; i < limit; i++) {
-          movie = released[i];
+        var i, movie;
+        for (i = 0; i < movies.length && i < 30; i++) {
+          movie = movies[i] || {};
+          if (movie.is_upcoming === true || Number(movie.is_upcoming) === 1) continue;
           html += '<article class="movie poster-only" data-movie="' + escapeHtml(movie.id) + '">' +
             '<div class="poster">' +
             (movie.poster_url ?
@@ -140,20 +121,22 @@
               '<span>CINESTRX</span>') +
             '</div><div class="movie-title">' + escapeHtml(movie.title || "Movie") + '</div></article>';
         }
-        grid.innerHTML = html;
-        if (window.console && console.warn) {
-          console.warn("CINESTRX ES5 recovery catalogue rendered because primary app.js did not start.");
+        if (!html) {
+          grid.textContent = "এখনো কোনো রিলিজ হওয়া মুভি পাওয়া যায়নি।";
+          return;
         }
+        grid.innerHTML = html;
+        if (window.console && console.warn) console.warn("CINESTRX TV-compatible catalogue recovery rendered.");
       } catch (error) {
-        grid.textContent = "মুভি তালিকা দেখাতে সমস্যা হয়েছে।";
+        if (stillLoading()) grid.textContent = "মুভি তালিকা দেখাতে সমস্যা হয়েছে।";
         if (window.console && console.error) console.error("CINESTRX recovery error", error);
       }
     };
     request.onerror = function () {
-      grid.textContent = "মুভি লোড করা যায়নি। নেটওয়ার্ক পরীক্ষা করুন।";
+      if (stillLoading()) grid.textContent = "মুভি লোড করা যায়নি। নেটওয়ার্ক পরীক্ষা করুন।";
     };
     request.send(null);
-  }, 1800);
+  }, 7000);
 }());
 </script>
 <script>
