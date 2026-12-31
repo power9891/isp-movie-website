@@ -31,7 +31,7 @@ This feature branch only changes the homepage's Upcoming classification in `publ
 
 - Owner approval: explicit approval received on 2026-12-31.
 - Reason: CINESTRX homepage catalogue remains blank on the user's TV browser and installed Android TV app, while the same API returns movie data and the site works on mobile/PC.
-- Affected protected file: `public/index.html` only.
-- Change scope: replace the independent catalogue recovery script with ES5-compatible XMLHttpRequest/DOM code so older TV browsers and Android WebViews can render a basic catalogue if the primary `app.js` does not start.
+- Affected protected file: `public/index.html`; supporting public API CORS header in `src/index.js`.
+- Change scope: replace the independent catalogue recovery script with ES5-compatible XMLHttpRequest/DOM code and request the canonical Worker API directly. Add `Access-Control-Allow-Origin: *` only to the public GET `/api/movies` response so the static Pages catalogue can read the API cross-origin. Filter manually marked Upcoming records before applying the 30-card limit.
 - Explicitly unchanged: `public/app.js`, all player/trailer/YouTube/HLS/native-player routing, `apps/android/**`, Android build/release workflows, and APKs.
 - Verification required: Pages build and stability-lock workflow must pass; actual TV browser and installed-app catalogue display remain unverified until the owner tests the deployed build.
