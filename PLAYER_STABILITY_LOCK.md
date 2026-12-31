@@ -45,3 +45,13 @@ This feature branch only changes the homepage's Upcoming classification in `publ
 - Change scope: retain the existing canonical Worker API request and ES5-only fallback; make fallback movie cards focusable/clickable; show movie title/description and a Play Movie action; use the existing Android native-player bridge when present, otherwise use the browser video element.
 - Explicitly unchanged: `public/app.js`, all normal YouTube/trailer/direct-video/HLS/player routing, `apps/android/**`, Android workflows, and APKs.
 - Verification required: Pages build and player-stability-lock workflow must pass. TV browser and installed Android TV app must be tested by the owner after deployment; no real-device success is claimed before that test.
+
+
+## Smart TV automatic compatibility route
+
+- Owner instruction: explicit instruction received on 2026-12-31 to complete the Smart TV website compatibility fix.
+- Reason: the production homepage remains black on the user's TV while the same site works on mobile/PC and the Worker API returns movie records.
+- Affected protected file: `public/index.html` (early Smart TV user-agent route only).
+- Supporting file: `public/tv.html` (standalone ES5-style catalogue with conservative CSS, remote navigation, pagination, movie details, and direct browser video playback).
+- Explicitly unchanged: `public/app.js`, all existing YouTube/trailer/HLS/native-player routing, `apps/android/**`, Android workflows, and APKs.
+- Verification required: Pages build and this stability-lock workflow must pass. Real TV browser display and playback remain unverified until the deployed production site is tested on the user's TV.
