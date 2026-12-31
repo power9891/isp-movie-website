@@ -78,71 +78,71 @@
   <script src="/app.js?v=manual-upcoming-catalogue-20261231"></script>
 
 <script>
-/* Independent catalogue recovery: works even if app.js fails before start(). */
-(function(){
-  const grid=document.getElementById('movies');
-  if(!grid)return;
-  setTimeout(async function(){
-    if(window.__CINESTRX_PRIMARY_STARTED||!grid.textContent.includes('মুভি তালিকা লোড হচ্ছে'))return;
-    try{
-      const response=await fetch('/api/movies',{cache:'no-store'});
-      if(!response.ok)throw new Error('HTTP '+response.status);
-      const data=await response.json();
-      const movies=Array.isArray(data.movies)?data.movies:[];
-      if(!movies.length){grid.textContent='এখনো কোনো মুভি পাওয়া যায়নি।';return;}
-      const hero=document.getElementById('hero');
-      if(hero&&movies.length){
-        const featured=movies.find(m=>m.backdrop_url||m.poster_url)||movies[0];
-        hero.hidden=false;hero.classList.add('has-showcase');
-        const backdrop=document.getElementById('heroBackdrop');
-        if(backdrop)backdrop.style.backgroundImage='linear-gradient(90deg,rgba(5,6,12,.96) 0%,rgba(5,6,12,.72) 48%,rgba(5,6,12,.16) 100%),linear-gradient(0deg,rgba(5,6,12,.88),transparent 60%),url("'+(featured.backdrop_url||featured.poster_url||'')+'")';
-        const eyebrow=document.getElementById('heroEyebrow');if(eyebrow)eyebrow.textContent='CINESTRX · FEATURED MOVIE';
-        const title=document.getElementById('heroTitle');if(title)title.textContent=featured.title||'Discover your next movie';
-        const meta=document.getElementById('heroMeta')||document.createElement('p');meta.id='heroMeta';meta.className='hero-meta';meta.textContent=[featured.release_year,featured.category,Number(featured.vote_average)>0?'★ '+Number(featured.vote_average).toFixed(1):''].filter(Boolean).join(' · ');if(!meta.parentNode)title?.after(meta);
-        const copy=document.getElementById('heroText');if(copy)copy.textContent=(featured.description||'Discover this movie on CINESTRX.').slice(0,155);
-        const open=document.getElementById('heroOpenMovie');if(open){open.hidden=false;open.onclick=function(){const card=Array.from(grid.querySelectorAll('[data-movie]')).find(el=>el.dataset.movie===String(featured.id));if(card)card.click();else document.getElementById('catalogueFilters')?.scrollIntoView({behavior:'smooth'})}}
-        const dots=document.getElementById('heroDots');if(dots)dots.innerHTML='<span class="hero-dot-active"></span>';const thumbs=document.getElementById('heroThumbnails');if(thumbs){thumbs.innerHTML='';thumbs.hidden=true;}
+/* ES5-compatible catalogue recovery for older TV browsers and Android WebViews.
+   Do not trust the primary-start flag: the primary app may start but fail to fetch/render. */
+(function () {
+  var grid = document.getElementById("movies");
+  if (!grid) return;
+
+  function escapeHtml(value) {
+    return String(value == null ? "" : value).replace(/[&<>"']/g, function (c) {
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+
+  function stillLoading() {
+    var message = grid.textContent || "";
+    return message.indexOf("মুভি তালিকা লোড হচ্ছে") !== -1 ||
+      message.indexOf("মুভি তালিকা লোড করা যায়নি") !== -1 ||
+      message.indexOf("মুভি পাওয়া গেছে, কিন্তু পেজে দেখাতে সমস্যা হচ্ছে") !== -1 ||
+      message.indexOf("এই বিভাগে এখনো কোনো মুভি পাওয়া যায়নি") !== -1 ||
+      message.indexOf("এখনো কোনো মুভি পাওয়া যায়নি") !== -1;
+  }
+
+  window.setTimeout(function () {
+    if (!stillLoading()) return;
+
+    var request = new XMLHttpRequest();
+    request.open("GET", "https://isp-movie-website.power19899891.workers.dev/api/movies", true);
+    request.onreadystatechange = function () {
+      if (request.readyState !== 4 || !stillLoading()) return;
+      if (request.status < 200 || request.status >= 300) {
+        grid.textContent = "মুভি লোড করা যায়নি। আবার চেষ্টা করুন।";
+        return;
       }
-      const pageSize=30;
-      const now=new Date();const today=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
-      const releasedMovies=movies.filter(movie=>{
-        const date=String(movie.release_date||'').slice(0,10);
-        if(/^\d{4}-\d{2}-\d{2}$/.test(date))return date<today;
-        const year=Number(movie.release_year||0);
-        return !year||year<=new Date().getFullYear();
-      });
-      let currentRecoveryPage=1;
-      const pager=document.createElement('nav');pager.id='cataloguePagination';pager.className='catalogue-pagination';pager.setAttribute('aria-label','Movie pages');
-      function renderRecoveryPage(page){
-        const totalPages=Math.max(1,Math.ceil(releasedMovies.length/pageSize));
-        currentRecoveryPage=Math.max(1,Math.min(totalPages,page));
-        const startIndex=(currentRecoveryPage-1)*pageSize;
-        const pageMovies=releasedMovies.slice(startIndex,startIndex+pageSize);
-        const fragment=document.createDocumentFragment();
-        pageMovies.forEach(function(movie){
-          const card=document.createElement('button');card.type='button';card.className='movie poster-only movie-open';card.dataset.movie=movie.id;card.style.cssText='display:block;border:0;padding:0;background:transparent;color:inherit;cursor:pointer;width:100%';
-          const poster=document.createElement('div');poster.className='poster';
-          if(movie.poster_url){const img=document.createElement('img');img.loading='lazy';img.src=movie.poster_url;img.alt=(movie.title||'Movie')+' poster';poster.appendChild(img)}
-          else{const label=document.createElement('span');label.textContent='CINESTRX';poster.appendChild(label)}
-          const playIcon=document.createElement('span');playIcon.className='poster-play';playIcon.setAttribute('aria-hidden','true');playIcon.innerHTML='<svg viewBox="0 0 24 24" focusable="false"><path d="M8 5.8c0-.8.9-1.3 1.6-.9l10 6.2a1 1 0 0 1 0 1.7l-10 6.2c-.7.4-1.6-.1-1.6-.9z"/></svg>';poster.appendChild(playIcon);card.appendChild(poster);
-          card.addEventListener('click',function(){const panel=document.getElementById('movieDetail');if(!panel)return;panel.replaceChildren();const shell=document.createElement('div');shell.className='detail-shell';const close=document.createElement('button');close.type='button';close.className='detail-close';close.textContent='✕';close.setAttribute('aria-label','Close');close.addEventListener('click',function(){panel.hidden=true;panel.replaceChildren();history.replaceState({},'',location.pathname+location.search)});shell.appendChild(close);const hero=document.createElement('section');hero.className='detail-hero';const copy=document.createElement('div');copy.className='detail-copy';const heading=document.createElement('h1');heading.textContent=movie.title||'Movie';copy.appendChild(heading);const facts=document.createElement('p');facts.className='detail-facts';facts.textContent=[movie.release_year,movie.category,movie.vote_average?'★ '+movie.vote_average:''].filter(Boolean).join(' · ');copy.appendChild(facts);const desc=document.createElement('p');desc.textContent=movie.description||'Movie details';copy.appendChild(desc);const actions=document.createElement('div');actions.className='detail-actions';if(movie.play_url){const play=document.createElement('a');play.className='play-movie-action';play.href=movie.play_url;play.target='_blank';play.rel='noopener';play.textContent='▶ Play Movie';actions.appendChild(play)}if(movie.trailer_url||movie.trailer_url_hi||movie.trailer_url_en){const trailer=document.createElement('a');trailer.className='secondary watch-trailer-action';trailer.href=movie.trailer_url_hi||movie.trailer_url||movie.trailer_url_en;trailer.target='_blank';trailer.rel='noopener';trailer.textContent='▷ Watch Trailer';actions.appendChild(trailer)}copy.appendChild(actions);hero.appendChild(copy);shell.appendChild(hero);const extra=document.createElement('section');extra.className='detail-extra';if(movie.director){const director=document.createElement('p');director.textContent='Director: '+movie.director;extra.appendChild(director)}shell.appendChild(extra);panel.appendChild(shell);panel.hidden=false;document.body.style.overflow='hidden';history.replaceState({movie:movie.id},'','#movie='+encodeURIComponent(movie.id));window.scrollTo({top:0,behavior:'smooth'})});
-          fragment.appendChild(card);
-        });
-        grid.replaceChildren(fragment);
-        const pageWindow=window.innerWidth<=480?4:window.innerWidth<=900?5:window.innerWidth<=1600?7:9;
-        let first=Math.max(1,currentRecoveryPage-Math.floor((pageWindow-1)/2)),last=Math.min(totalPages,first+pageWindow-1);first=Math.max(1,last-pageWindow+1);
-        const pages=[];if(first>1){pages.push(1);if(first>2)pages.push('…')}for(let n=first;n<=last;n++)pages.push(n);if(last<totalPages){if(last<totalPages-1)pages.push('…');pages.push(totalPages)}
-        pager.innerHTML='<div class="pagination-summary"><span>Showing '+(startIndex+1)+'–'+Math.min(startIndex+pageSize,releasedMovies.length)+'</span></div><div class="pagination-controls"><button type="button" class="page-arrow" data-page="'+Math.max(1,currentRecoveryPage-1)+'" '+(currentRecoveryPage===1?'disabled':'')+' aria-label="Previous page">‹</button>'+pages.map(n=>n==='…'?'<span class="page-ellipsis" aria-hidden="true">…</span>':'<button type="button" class="page-number'+(n===currentRecoveryPage?' active':'')+'" data-page="'+n+'" aria-label="Page '+n+'" aria-current="'+(n===currentRecoveryPage?'page':'false')+'">'+n+'</button>').join('')+'<button type="button" class="page-arrow" data-page="'+Math.min(totalPages,currentRecoveryPage+1)+'" '+(currentRecoveryPage===totalPages?'disabled':'')+' aria-label="Next page">›</button></div>';
-        pager.hidden=totalPages<=1;
+      try {
+        var payload = JSON.parse(request.responseText || "{}");
+        var movies = payload && Object.prototype.toString.call(payload.movies) === "[object Array]" ? payload.movies : [];
+        var html = "";
+        var i, movie, rendered = 0;
+        for (i = 0; i < movies.length && rendered < 30; i++) {
+          movie = movies[i] || {};
+          if (movie.is_upcoming === true || Number(movie.is_upcoming) === 1) continue;
+          rendered++;
+          html += '<article class="movie poster-only" data-movie="' + escapeHtml(movie.id) + '">' +
+            '<div class="poster">' +
+            (movie.poster_url ?
+              '<img loading="lazy" src="' + escapeHtml(movie.poster_url) + '" alt="' + escapeHtml(movie.title || "Movie") + ' poster">' :
+              '<span>CINESTRX</span>') +
+            '</div><div class="movie-title">' + escapeHtml(movie.title || "Movie") + '</div></article>';
+        }
+        if (!html) {
+          grid.textContent = "এখনো কোনো রিলিজ হওয়া মুভি পাওয়া যায়নি।";
+          return;
+        }
+        grid.innerHTML = html;
+        if (window.console && console.warn) console.warn("CINESTRX TV-compatible catalogue recovery rendered.");
+      } catch (error) {
+        if (stillLoading()) grid.textContent = "মুভি তালিকা দেখাতে সমস্যা হয়েছে।";
+        if (window.console && console.error) console.error("CINESTRX recovery error", error);
       }
-      grid.after(pager);
-      pager.addEventListener('click',function(event){const button=event.target.closest('[data-page]');if(!button||button.disabled)return;renderRecoveryPage(Number(button.dataset.page));pager.scrollIntoView({behavior:'smooth',block:'nearest'})});
-      
-      if(!releasedMovies.length){grid.textContent='এখনো কোনো রিলিজ হওয়া মুভি পাওয়া যায়নি।';pager.hidden=true;}else renderRecoveryPage(1);
-      console.warn('CINESTRX recovery renderer used; primary app.js did not replace loading placeholder.');
-    }catch(error){grid.textContent='মুভি লোড করা যায়নি: '+error.message;console.error('Catalogue recovery failed',error)}
-  },1800);
-})();
+    };
+    request.onerror = function () {
+      if (stillLoading()) grid.textContent = "মুভি লোড করা যায়নি। নেটওয়ার্ক পরীক্ষা করুন।";
+    };
+    request.send(null);
+  }, 7000);
+}());
 </script>
 <script>
 (function(){
