@@ -3,9 +3,11 @@ name: Pages build validation
 on:
   push:
     branches:
+      - main
       - pages-adaptation
   pull_request:
     branches:
+      - main
       - pages-adaptation
 
 jobs:
