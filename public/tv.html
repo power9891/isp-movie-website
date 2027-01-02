@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#090a0f">
+  <meta name="description" content="CINESTRX — discover movies, official trailers and movies available through your ISP network.">
+  <title>CINESTRX</title>
+  <script type="text/javascript">
+  (function(){
+    var ua=navigator.userAgent||"";
+    var explicitTV=/SmartTV|SMART-TV|SMARTTV|Tizen|Web0S|webOS|NetCast|HbbTV|BRAVIA|Android TV|GoogleTV|Google TV|AFT[A-Z0-9]*|TV Safari|AppleTV|InettvBrowser|Maple|Opera TV|DTV|Viera|Aquos|Philips TV/i.test(ua);
+    var androidLargeScreen=/Android/i.test(ua) && Math.max(screen.width||0,screen.height||0)>=960 && Math.min(screen.width||0,screen.height||0)>=540;
+    if((explicitTV||androidLargeScreen) && location.pathname!=="/tv.html"){location.replace("/tv.html");}
+  })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css?v=player-trailer-fix-20261231">
+
+<style id="cinestrx-tv-native-layout">
+/* TV uses the exact CINESTRX home structure; only enlarge targets for remote control. */
+@media (min-width: 900px) {
+  html { scroll-behavior: auto; }
+  body { min-width: 900px; }
+  .topbar { min-height: 82px; }
+  .topbar a, .topbar button, .catalogue-filters button, .movie-open, .detail-actions button, .detail-actions a { outline-offset: 5px; }
+  :focus-visible { outline: 3px solid #ff6a3d !important; outline-offset: 5px !important; }
+  .movie-open { min-height: 44px; }
+}
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="CINESTRX home"><span class="brand-mark" aria-hidden="true"><span></span></span><span id="siteName">CINESTRX</span></a>
+    <nav aria-label="Main navigation"><a class="nav-link request-movie-link" href="#movieRequest"><span class="nav-icon" aria-hidden="true">＋</span><span>Request Movie</span></a><button class="nav-link playback-help-trigger" type="button" id="playbackHelpOpen"><span class="nav-icon" aria-hidden="true">?</span><span>Help</span></button><a class="nav-link install-app-link" href="/apps/"><span class="nav-icon" aria-hidden="true">↓</span><span>Install App</span></a><a class="nav-link live-link" id="liveTv" href="http://172.19.17.28" target="_blank" rel="noopener"><span class="live-dot"></span><span>Live TV</span></a></nav>
+  </header>
+  <main>
+    <section class="hero" id="hero">
+      <div class="hero-backdrop" id="heroBackdrop" aria-label="Featured movie"></div>
+      <div class="hero-content">
+        <p class="eyebrow"><span class="eyebrow-line"></span><span id="heroEyebrow">CINESTRX · MOVIE DISCOVERY</span></p>
+        <h1 id="heroTitle">Discover your next <span>favorite</span> movie.</h1>
+        <p class="hero-copy" id="heroText">Explore movies, new releases and official trailers.</p>
+        
+        
+        <div id="heroDots" class="hero-dots" aria-label="Featured movies" hidden></div><div id="heroThumbnails" class="hero-thumbnails" aria-label="Choose featured movie" hidden></div>
+      </div>
+      
+    </section>
+  <section class="request-section" id="movieRequest">
+    <div class="request-intro"><p class="section-kicker">YOUR NEXT MOVIE STARTS HERE</p><h2>Request a <span>Movie</span></h2><p>আপনার পছন্দের মুভিটি CINESTRX-এ দেখতে চান? নিচের ফর্মটি পূরণ করে রিকোয়েস্ট পাঠান।</p></div>
+    <form id="movieRequestForm" class="request-form">
+      <div class="request-fields">
+        <label>আপনার নাম *<input name="customer_name" required maxlength="120" autocomplete="name" placeholder="নাম লিখুন"></label>
+        <label>মোবাইল নম্বর *<input name="mobile_number" required maxlength="20" inputmode="tel" autocomplete="tel" placeholder="01XXXXXXXXX"></label>
+        <label>User ID *<input name="user_id" required maxlength="120" placeholder="আপনার ISP User ID"></label>
+        <label>মুভির নাম *<input name="movie_title" required maxlength="200" placeholder="যে মুভিটি চান"></label>
+        <label>Release Year<input name="release_year" type="number" min="1888" max="2100" placeholder="যেমন 2026"></label>
+        <label>Director<input name="director" maxlength="160" placeholder="পরিচালকের নাম (যদি জানা থাকে)"></label>
+        <label>Cast<input name="cast_names" maxlength="500" placeholder="অভিনেতাদের নাম (ঐচ্ছিক)"></label>
+        <label>Language<select name="language"><option value="">Select language</option><option>Hindi</option><option>Hindi Dubbed</option><option>English</option><option>Bangla</option><option>Tamil</option><option>Telugu</option><option>Dual Audio</option><option>Other</option></select></label>
+        <label class="request-wide">Additional Details<textarea name="notes" rows="3" maxlength="1200" placeholder="মুভি সম্পর্কে অতিরিক্ত তথ্য (ঐচ্ছিক)"></textarea></label>
+        <label class="request-honeypot" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
+      </div>
+      <div class="request-submit-row"><button type="submit" id="movieRequestSubmit">Send Movie Request <span>↗</span></button><p id="movieRequestStatus" role="status" aria-live="polite"></p></div>
+    </form>
+  </section>
+    <section class="catalogue">
+      <div class="section-head"><div><p class="section-kicker">EXPLORE COLLECTION</p><h2>Movies <span>for you</span></h2></div><label class="search-box catalogue-search" aria-label="Search Movie"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m16 16 4 4"></path></svg><input id="search" type="search" placeholder="Search Movie" aria-label="Search Movie"></label></div>
+      <div class="catalogue-filters" id="catalogueFilters"><button type="button" class="active" data-filter="all">All Movies</button><button type="button" data-filter="top10">Top 10</button><button type="button" data-filter="upcoming">Upcoming</button><div id="dynamicCategoryFilters" class="dynamic-category-filters" aria-label="Movie categories"></div><div class="year-filter-label" id="yearPicker"><span>YEAR</span><button type="button" id="yearPickerButton" aria-expanded="false">All Years</button><div id="yearPickerMenu" class="year-picker-menu" aria-label="Select movie year"></div></div></div>
+      <section id="movies" class="movie-grid" aria-live="polite"><p class="muted">মুভি তালিকা লোড হচ্ছে…</p></section>
+    </section>
+  </main>
+  <section id="movieDetail" class="movie-detail" hidden aria-live="polite"></section><section id="playbackHelp" class="media-modal" hidden aria-label="ভিডিও প্লে সহায়তা"><div class="media-modal-shell playback-help-panel"><button class="media-modal-close" type="button" id="playbackHelpClose" aria-label="Close">✕</button><h2>ভিডিও প্লে না হলে কী করবেন?</h2><p>প্রথমে পেজটি রিফ্রেশ করে আবার Play Movie চাপুন। ভিডিও না চললে নিচের পরামর্শগুলো অনুসরণ করুন।</p><h3>মোবাইল</h3><ul><li><b>Android:</b> Google Chrome-এর সর্বশেষ সংস্করণ ব্যবহার করুন। Chrome-এ না চললে Firefox দিয়ে চেষ্টা করুন।</li><li><b>iPhone/iPad:</b> Safari-এর সর্বশেষ সংস্করণ ব্যবহার করুন।</li></ul><h3>কম্পিউটার / ল্যাপটপ</h3><ul><li>Google Chrome অথবা Microsoft Edge-এর সর্বশেষ সংস্করণ ব্যবহার করুন। Firefox-ও চেষ্টা করতে পারেন।</li></ul><h3>Smart TV</h3><ul><li>TV-র নিজস্ব Browser আপডেট করে চেষ্টা করুন। Android/Google TV হলে Chrome সমর্থিত থাকলে Chrome ব্যবহার করুন। সব TV browser সব ভিডিও ফরম্যাট চালাতে পারে না।</li></ul><div class="playback-help-note"><b>গুরুত্বপূর্ণ:</b> কিছু MKV/AVI ফাইল ব্রাউজারে নাও চলতে পারে। MP4 (H.264 video + AAC audio) সাধারণত বেশি compatible। ভিডিও সার্ভার বা নেটওয়ার্কে প্রবেশাধিকার না থাকলেও প্লে হবে না।</div><p>তারপরও সমস্যা হলে অন্য ব্রাউজারে চেষ্টা করুন অথবা CINESTRX সাপোর্টে জানান।</p></div></section><section id="trailerModal" class="media-modal" hidden aria-label="Watch trailer"></section><section id="moviePlayerModal" class="media-modal" hidden aria-label="Play movie"></section>
+  <footer class="site-footer" aria-label="About CINESTRX">
+    <div class="footer-inner">
+      <div class="footer-brand-block">
+        <span class="footer-brand">CINESTRX</span>
+        <span class="footer-tagline">Your Entertainment, Connected.</span>
+      </div>
+      <p class="footer-description">Discover · Explore · Enjoy</p>
+      <p class="footer-about">Explore the latest movies, discover trending titles, and enjoy a seamless entertainment experience through your ISP network.</p>
+      <p class="footer-notice">Movie content is delivered through the ISP's internal media server. Availability depends on your network access.</p>
+      <div class="footer-bottom">
+        <span class="footer-owner">Platform managed by Bijay</span>
+        <span class="footer-credit">© <span id="copyrightYear">2027</span> CINESTRX. All Rights Reserved.</span>
+      </div>
+    </div>
+  </footer>
+  <script>
+  (function(){
+    const year=document.getElementById('copyrightYear');
+    if(year) year.textContent=String(Math.max(2027,new Date().getFullYear()));
+  })();
+  </script>
+  <script src="/app.js?v=manual-upcoming-catalogue-20261231"></script>
+
+<script>
+/* ES5-compatible catalogue recovery for older TV browsers and Android WebViews.
+   Do not trust the primary-start flag: the primary app may start but fail to fetch/render. */
+(function () {
+  var grid = document.getElementById("movies");
+  var recoveryMovies = [];
+  if (!grid) return;
+
+  function escapeHtml(value) {
+    return String(value == null ? "" : value).replace(/[&<>"']/g, function (c) {
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+
+  function stillLoading() {
+    var message = grid.textContent || "";
+    return !grid.children.length || message.indexOf("মুভি তালিকা লোড হচ্ছে") !== -1 ||
+      message.indexOf("মুভি তালিকা লোড করা যায়নি") !== -1 ||
+      message.indexOf("মুভি পাওয়া গেছে, কিন্তু পেজে দেখাতে সমস্যা হচ্ছে") !== -1 ||
+      message.indexOf("এই বিভাগে এখনো কোনো মুভি পাওয়া যায়নি") !== -1 ||
+      message.indexOf("এখনো কোনো মুভি পাওয়া যায়নি") !== -1;
+  }
+
+  function findMovie(id) {
+    var i;
+    for (i = 0; i < recoveryMovies.length; i++) {
+      if (String(recoveryMovies[i].id) === String(id)) return recoveryMovies[i];
+    }
+    return null;
+  }
+  function movieSource(movie) {
+    var sources = movie.sources || [], i;
+    if (typeof sources === "string") { try { sources = JSON.parse(sources); } catch (ignore) { sources = []; } }
+    if (Object.prototype.toString.call(sources) === "[object Array]") {
+      for (i = 0; i < sources.length; i++) if (sources[i] && sources[i].play_url) return String(sources[i].play_url);
+    }
+    return String(movie.play_url || movie.video_url || "");
+  }
+  function showMovie(movie) {
+    var old = document.getElementById("tvRecoveryDetail");
+    var url = movieSource(movie);
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+    var panel = document.createElement("div");
+    panel.id = "tvRecoveryDetail";
+    panel.style.cssText = "position:fixed;z-index:2147483647;inset:0;background:rgba(0,0,0,.97);color:#fff;padding:22px;overflow:auto;font:18px Arial,sans-serif";
+    panel.innerHTML = '<button type="button" data-tv-action="close" style="float:right;padding:12px 20px;font-size:20px">বন্ধ করুন ✕</button>' +
+      (movie.poster_url ? '<img src="' + escapeHtml(movie.poster_url) + '" alt="" style="display:block;width:150px;max-height:225px;object-fit:cover;margin:20px 0">' : '') +
+      '<h2 style="font-size:26px">' + escapeHtml(movie.title || "Movie") + '</h2>' +
+      '<p style="white-space:pre-wrap">' + escapeHtml(movie.description || "এই মুভির বিস্তারিত তথ্য পাওয়া যায়নি।") + '</p>' +
+      (url ? '<button type="button" data-tv-action="play" style="padding:16px 28px;background:#e51b3e;color:white;border:0;border-radius:8px;font-size:20px">▶ Play Movie</button>' : '<p>এই মুভির Play link পাওয়া যায়নি।</p>');
+    document.body.appendChild(panel);
+    panel.addEventListener("click", function (event) {
+      var action = event.target && event.target.getAttribute("data-tv-action");
+      if (action === "close") {
+        if (panel.parentNode) panel.parentNode.removeChild(panel);
+      } else if (action === "play" && url) {
+        if (window.CineStrxNativePlayer && typeof window.CineStrxNativePlayer.playMovie === "function") {
+          window.CineStrxNativePlayer.playMovie(url, String(movie.title || "CINESTRX"));
+          return;
+        }
+        panel.innerHTML = '<button type="button" data-tv-action="close" style="padding:12px 20px;font-size:20px">বন্ধ করুন ✕</button><h2>' +
+          escapeHtml(movie.title || "Movie") + '</h2><video controls autoplay playsinline style="display:block;width:100%;max-height:65vh;background:#000" src="' +
+          escapeHtml(url) + '"></video><p>ভিডিও না চললে TV-র মিডিয়া ফরম্যাট সমর্থন নাও থাকতে পারে।</p>';
+      }
+    });
+  }
+  grid.addEventListener("keydown", function (event) {
+    if (event.key !== "Enter" && event.key !== " " && event.keyCode !== 13 && event.keyCode !== 32) return;
+    var node = event.target;
+    while (node && node !== grid && !(node.getAttribute && node.getAttribute("data-movie"))) node = node.parentNode;
+    if (node && node !== grid) {
+      if (event.preventDefault) event.preventDefault();
+      var movie = findMovie(node.getAttribute("data-movie"));
+      if (movie) showMovie(movie);
+    }
+  });
+  grid.addEventListener("click", function (event) {
+    var node = event.target;
+    while (node && node !== grid && !(node.getAttribute && node.getAttribute("data-movie"))) node = node.parentNode;
+    if (node && node !== grid) {
+      var movie = findMovie(node.getAttribute("data-movie"));
+      if (movie) showMovie(movie);
+    }
+  });
+  window.setTimeout(function () {
+    if (!stillLoading()) return;
+
+    var request = new XMLHttpRequest();
+    request.open("GET", "https://isp-movie-website.power19899891.workers.dev/api/movies", true);
+    request.onreadystatechange = function () {
+      if (request.readyState !== 4 || !stillLoading()) return;
+      if (request.status < 200 || request.status >= 300) {
+        grid.textContent = "মুভি লোড করা যায়নি। আবার চেষ্টা করুন।";
+        return;
+      }
+      try {
+        var payload = JSON.parse(request.responseText || "{}");
+        var movies = payload && Object.prototype.toString.call(payload.movies) === "[object Array]" ? payload.movies : [];
+        recoveryMovies = movies;
+        var html = "";
+        var i, movie, rendered = 0;
+        for (i = 0; i < movies.length && rendered < 30; i++) {
+          movie = movies[i] || {};
+          if (movie.is_upcoming === true || Number(movie.is_upcoming) === 1) continue;
+          rendered++;
+          html += '<article class="movie poster-only" data-movie="' + escapeHtml(movie.id) + '" tabindex="0" role="button" aria-label="' + escapeHtml(movie.title || "Movie") + '">' +
+            '<div class="poster">' +
+            (movie.poster_url ?
+              '<img loading="lazy" src="' + escapeHtml(movie.poster_url) + '" alt="' + escapeHtml(movie.title || "Movie") + ' poster">' :
+              '<span>CINESTRX</span>') +
+            '</div><div class="movie-title">' + escapeHtml(movie.title || "Movie") + '</div></article>';
+        }
+        if (!html) {
+          grid.textContent = "এখনো কোনো রিলিজ হওয়া মুভি পাওয়া যায়নি।";
+          return;
+        }
+        grid.innerHTML = html;
+        if (window.console && console.warn) console.warn("CINESTRX TV-compatible catalogue recovery rendered.");
+      } catch (error) {
+        if (stillLoading()) grid.textContent = "মুভি তালিকা দেখাতে সমস্যা হয়েছে।";
+        if (window.console && console.error) console.error("CINESTRX recovery error", error);
+      }
+    };
+    request.onerror = function () {
+      if (stillLoading()) grid.textContent = "মুভি লোড করা যায়নি। নেটওয়ার্ক পরীক্ষা করুন।";
+    };
+    request.send(null);
+  }, 7000);
+}());
+</script>
+<script>
+(function(){
+ const form=document.getElementById('movieRequestForm');if(!form)return;
+ const requestPanel=document.getElementById('movieRequest'),requestLink=document.querySelector('.request-movie-link');
+ if(requestPanel){const close=document.createElement('button');close.type='button';close.className='request-close';close.setAttribute('aria-label','Close request form');close.textContent='×';requestPanel.prepend(close);const open=()=>{requestPanel.classList.add('is-open');document.body.style.overflow='hidden';close.focus()};const shut=()=>{requestPanel.classList.remove('is-open');document.body.style.overflow='';};requestLink?.addEventListener('click',e=>{e.preventDefault();open()});close.addEventListener('click',shut);requestPanel.addEventListener('click',e=>{if(e.target===requestPanel)shut()});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&requestPanel.classList.contains('is-open'))shut()});}
+ const status=document.getElementById('movieRequestStatus'),button=document.getElementById('movieRequestSubmit');
+ form.addEventListener('submit',async function(event){
+  event.preventDefault();if(!form.reportValidity())return;
+  const data=Object.fromEntries(new FormData(form).entries());
+  button.disabled=true;button.textContent='Sending…';status.textContent='আপনার রিকোয়েস্ট পাঠানো হচ্ছে…';status.className='';
+  try{
+   const response=await fetch('/api/movie-requests',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(data)});
+   const result=await response.json();if(!response.ok)throw new Error(result.error||'রিকোয়েস্ট পাঠানো যায়নি।');
+   form.reset();status.textContent=result.email_status==='sent'?'রিকোয়েস্ট সফলভাবে পাঠানো হয়েছে। ইমেইল নোটিফিকেশনও পাঠানো হয়েছে।':'রিকোয়েস্ট গ্রহণ করা হয়েছে।';status.className='request-success';
+  }catch(error){status.textContent=error.message;status.className='request-error'}
+  finally{button.disabled=false;button.innerHTML='Send Movie Request <span>↗</span>'}
+ });
+})();
+</script>
+
+<script>
+/* Navigation active state without a Home tab */
+(function(){
+ const nav=document.querySelector('.topbar nav');if(!nav)return;
+ const request=nav.querySelector('.request-movie-link'),help=document.getElementById('playbackHelpOpen'),live=document.getElementById('liveTv');
+ const requestPanel=document.getElementById('movieRequest'),helpPanel=document.getElementById('playbackHelp');
+ const items=[request,help,live].filter(Boolean);
+ function activate(item){items.forEach(el=>{el.classList.toggle('active',el===item);if(el===item)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current')});}
+ request?.addEventListener('click',()=>activate(request));
+ requestPanel?.querySelector('.request-close')?.addEventListener('click',()=>activate(null));
+ requestPanel?.addEventListener('click',e=>{if(e.target===requestPanel)activate(null)});
+ help?.addEventListener('click',()=>activate(help));
+ document.getElementById('playbackHelpClose')?.addEventListener('click',()=>activate(null));
+ helpPanel?.addEventListener('click',e=>{if(e.target===helpPanel)activate(null)});
+ live?.addEventListener('click',()=>activate(live));
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!requestPanel?.classList.contains('is-open')&&helpPanel?.hidden!==false)activate(null)});
+})();
+</script>
+
+
+</body>
+</html>
